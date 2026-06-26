@@ -1,0 +1,1825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Living Library — A Journey Through Life</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/framer-motion@10.18.0/dist/framer-motion.js"></script>
+<style>
+  :root{
+    --sage:#A8C3A0;
+    --sage-deep:#7FA178;
+    --sky:#B8D4E8;
+    --sky-deep:#8DB6D4;
+    --lavender:#C9BFE8;
+    --lavender-deep:#A89CD6;
+    --cream:#FAF6EE;
+    --cream-deep:#F0E9D8;
+    --peach:#F4D4C4;
+    --peach-deep:#E8B89E;
+    --teal:#7FB5AE;
+    --teal-deep:#5E938C;
+    --ink:#3A3833;
+    --ink-soft:#6B6A63;
+    --paper:#FFFEFA;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--cream);
+    color:var(--ink);
+    font-family:'Plus Jakarta Sans', sans-serif;
+    overflow-x:hidden;
+  }
+  .font-display{font-family:'Fraunces', serif;}
+  .font-mono{font-family:'JetBrains Mono', monospace;}
+
+  /* scrollbar */
+  ::-webkit-scrollbar{width:10px;}
+  ::-webkit-scrollbar-track{background:var(--cream);}
+  ::-webkit-scrollbar-thumb{background:var(--sage); border-radius:8px;}
+
+  .glass{
+    background:rgba(255,255,255,0.55);
+    backdrop-filter:blur(18px) saturate(140%);
+    -webkit-backdrop-filter:blur(18px) saturate(140%);
+    border:1px solid rgba(255,255,255,0.7);
+    box-shadow:0 8px 32px rgba(120,110,90,0.08);
+  }
+  .glass-deep{
+    background:rgba(255,255,255,0.72);
+    backdrop-filter:blur(22px) saturate(160%);
+    -webkit-backdrop-filter:blur(22px) saturate(160%);
+    border:1px solid rgba(255,255,255,0.85);
+    box-shadow:0 10px 40px rgba(120,110,90,0.10);
+  }
+  .paper-texture{
+    background-image:
+      radial-gradient(circle at 20% 20%, rgba(168,195,160,0.08) 0%, transparent 45%),
+      radial-gradient(circle at 80% 70%, rgba(201,191,232,0.10) 0%, transparent 45%),
+      radial-gradient(circle at 50% 100%, rgba(184,212,232,0.08) 0%, transparent 50%);
+  }
+  .reduce-motion, .reduce-motion *{
+    animation-duration:0.001ms !important;
+    transition-duration:0.001ms !important;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+  }
+  .specimen-tag{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+  }
+  .underline-grow{
+    position:relative;
+  }
+  .underline-grow::after{
+    content:'';
+    position:absolute;
+    left:0; bottom:-4px;
+    height:2px; width:0%;
+    background:currentColor;
+    transition:width .35s ease;
+  }
+  .underline-grow:hover::after{width:100%;}
+  .focus-ring:focus-visible{
+    outline:3px solid var(--teal-deep);
+    outline-offset:3px;
+    border-radius:8px;
+  }
+  .leaf-divider{
+    height:1px;
+    background:linear-gradient(90deg, transparent, var(--sage-deep) 50%, transparent);
+    opacity:0.35;
+  }
+  /* custom range slider for punnett / sliders */
+  input[type=range]{
+    -webkit-appearance:none;
+    height:6px;
+    border-radius:6px;
+    background:var(--cream-deep);
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:20px; height:20px;
+    border-radius:50%;
+    background:var(--teal-deep);
+    border:3px solid var(--paper);
+    box-shadow:0 2px 6px rgba(0,0,0,0.15);
+    cursor:pointer;
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react,env">
+const { useState, useEffect, useRef, useMemo, useCallback } = React;
+const { motion, AnimatePresence } = window.Motion || window.framerMotion || {};
+// Framer Motion UMD exposes as window.Motion in some builds; fallback shim below if missing.
+
+/* ----------------------------------------------------------------------
+   FALLBACK: tiny motion shim if framer-motion UMD doesn't attach cleanly
+---------------------------------------------------------------------- */
+const FM = (typeof motion !== 'undefined' && motion) ? motion : null;
+const M = FM || {
+  div: React.forwardRef((props, ref) => <div ref={ref} {...stripMotionProps(props)} />),
+  span: React.forwardRef((props, ref) => <span ref={ref} {...stripMotionProps(props)} />),
+  button: React.forwardRef((props, ref) => <button ref={ref} {...stripMotionProps(props)} />),
+  svg: React.forwardRef((props, ref) => <svg ref={ref} {...stripMotionProps(props)} />),
+  path: React.forwardRef((props, ref) => <path ref={ref} {...stripMotionProps(props)} />),
+};
+function stripMotionProps(props){
+  const { initial, animate, exit, transition, whileHover, whileTap, variants, layout, ...rest } = props;
+  return rest;
+}
+const AP = (typeof AnimatePresence !== 'undefined' && AnimatePresence) ? AnimatePresence : (({children}) => <>{children}</>);
+
+/* ----------------------------------------------------------------------
+   ICONS (inline SVG, hand-styled botanical/scientific line icons)
+---------------------------------------------------------------------- */
+const Icon = {
+  Leaf: (p) => (
+    <svg viewBox="0 0 24 24" width={p.size||20} height={p.size||20} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...p}>
+      <path d="M12 21c-4-2-7-6-7-11 0-3 2-6 7-7 5 1 7 4 7 7 0 5-3 9-7 11z"/>
+      <path d="M12 4v17"/>
+    </svg>
+  ),
+  Flask: (p) => (
+    <svg viewBox="0 0 24 24" width={p.size||20} height={p.size||20} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...p}>
+      <path d="M9 2v6.5L4.5 17a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L15 8.5V2"/>
+      <path d="M8 2h8"/>
+      <path d="M6.5 14h11"/>
+    </svg>
+  ),
+  Dna: (p) => (
+    <svg viewBox="0 0 24 24" width={p.size||20} height={p.size||20} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...p}>
+      <path d="M6 3c0 5 12 5 12 9s-12 4-12 9"/>
+      <path d="M18 3c0 5-12 5-12 9s12 4 12 9"/>
+      <path d="M8 7h8M8 17h8M7 12h10"/>
+    </svg>
+  ),
+  Gear: (p) => (
+    <svg viewBox="0 0 24 24" width={p.size||20} height={p.size||20} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...p}>
+      <circle cx="12" cy="12" r="3.2"/>
+      <path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>
+    </svg>
+  ),
+  Bolt: (p) => (
+    <svg viewBox="0 0 24 24" width={p.size||20} height={p.size||20} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...p}>
+      <path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/>
+    </svg>
+  ),
+  Bug: (p) => (
+    <svg viewBox="0 0 24 24" width={p.size||20} height={p.size||20} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...p}>
+      <rect x="8" y="8" width="8" height="10" rx="4"/>
+      <path d="M12 8V5M9 5l1.5 1.5M15 5l-1.5 1.5M5 11l3 1M19 11l-3 1M5 16l3-1M19 16l-3-1M9.5 18.5 8 21M14.5 18.5 16 21"/>
+    </svg>
+  ),
+  Sparkle: (p) => (
+    <svg viewBox="0 0 24 24" width={p.size||20} height={p.size||20} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...p}>
+      <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/>
+    </svg>
+  ),
+  Check: (p) => (
+    <svg viewBox="0 0 24 24" width={p.size||20} height={p.size||20} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" {...p}>
+      <path d="M5 12l4.5 4.5L19 7"/>
+    </svg>
+  ),
+  X: (p) => (
+    <svg viewBox="0 0 24 24" width={p.size||20} height={p.size||20} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}>
+      <path d="M6 6l12 12M18 6 6 18"/>
+    </svg>
+  ),
+  ArrowLeft: (p) => (
+    <svg viewBox="0 0 24 24" width={p.size||20} height={p.size||20} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}>
+      <path d="M19 12H5M11 18l-6-6 6-6"/>
+    </svg>
+  ),
+  ArrowRight: (p) => (
+    <svg viewBox="0 0 24 24" width={p.size||20} height={p.size||20} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}>
+      <path d="M5 12h14M13 6l6 6-6 6"/>
+    </svg>
+  ),
+  Microscope: (p) => (
+    <svg viewBox="0 0 24 24" width={p.size||20} height={p.size||20} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...p}>
+      <path d="M6 18h8M9 18v-3a3 3 0 0 1 3-3h0"/>
+      <path d="M14 4l3 3M9 9l6-6 2 2-6 6-2-2z"/>
+      <circle cx="9" cy="9" r="1"/>
+      <path d="M4 22h16"/>
+    </svg>
+  ),
+  Brain: (p) => (
+    <svg viewBox="0 0 24 24" width={p.size||20} height={p.size||20} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...p}>
+      <path d="M9 4a3 3 0 0 0-3 3v1a3 3 0 0 0-2 2.8c0 1 .5 1.9 1.3 2.4A3 3 0 0 0 6 17a3 3 0 0 0 3 3 3 3 0 0 0 3-3V7a3 3 0 0 0-3-3z"/>
+      <path d="M15 4a3 3 0 0 1 3 3v1a3 3 0 0 1 2 2.8c0 1-.5 1.9-1.3 2.4A3 3 0 0 1 18 17a3 3 0 0 1-3 3 3 3 0 0 1-3-3"/>
+    </svg>
+  ),
+  Map: (p) => (
+    <svg viewBox="0 0 24 24" width={p.size||20} height={p.size||20} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...p}>
+      <path d="M9 4 4 6v14l5-2 6 2 5-2V4l-5 2-6-2z"/>
+      <path d="M9 4v14M15 6v14"/>
+    </svg>
+  ),
+  Trophy: (p) => (
+    <svg viewBox="0 0 24 24" width={p.size||20} height={p.size||20} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...p}>
+      <path d="M8 4h8v4a4 4 0 0 1-8 0V4z"/>
+      <path d="M8 5H5a2 2 0 0 0 0 4h2.3M16 5h3a2 2 0 0 1 0 4h-2.3"/>
+      <path d="M12 12v3M9 20h6M10 17h4l1 3H9l1-3z"/>
+    </svg>
+  ),
+  Drop: (p) => (
+    <svg viewBox="0 0 24 24" width={p.size||20} height={p.size||20} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...p}>
+      <path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>
+    </svg>
+  ),
+};
+
+/* ----------------------------------------------------------------------
+   DATA: all six modules structured as story-driven content
+---------------------------------------------------------------------- */
+const MODULES = [
+  {
+    id: 1,
+    slug: "blueprint",
+    icon: "Leaf",
+    color: "sage",
+    chapterTitle: "The Blueprint of Nature",
+    subtitle: "Biomimicry & the Science of Living Things",
+    mapLabel: "Isle of Origins",
+    heroStory: "Long before humans built a single machine, nature had already solved the hardest engineering problems on Earth. This chapter is about the moment we started paying attention.",
+    sections: [
+      {
+        title: "A Science of Its Own",
+        story: "Imagine a detective who only investigates one kind of mystery: the mystery of being alive. That detective is Biology — and it has its own rulebook of clues (observation), its own way of testing suspects (experimentation), and its own jury of peers who check every conclusion (peer review).",
+        science: "Biology is the study of living organisms and their interactions with each other and the environment. It is an independent scientific discipline with its own methods — observation, experimentation, hypothesis testing, and peer review — yet it is also deeply interdisciplinary, drawing on chemistry, physics, mathematics, and computer science to tackle problems in genetics, evolution, ecology, and biotechnology.",
+        analogy: "Think of biology as the trunk of a great tree. Chemistry, physics, and computer science are branches that grew out of it to help it reach further — into bioengineering, biomaterials, and computational biology.",
+        realWorld: "The COVID-19 vaccines exist because biologists understood the structure of the SARS-CoV-2 virus and how the human immune system responds to it — turning pure biological knowledge into a tool that saved millions of lives.",
+        visual: "tree-of-disciplines"
+      },
+      {
+        title: "The Trembling Clue",
+        story: "In 1827, a Scottish botanist named Robert Brown peered through a microscope at pollen grains suspended in water. They jittered. They trembled. They moved as if alive — but they weren't. Nobody could explain why, until decades later.",
+        science: "Brownian motion is the random, unpredictable movement of small particles suspended in a fluid, caused by collisions with the fluid's molecules. Jean-Baptiste Perrin later explained it mathematically, and in doing so helped confirm that atoms and molecules — invisible, long-theorized — truly existed. This discovery helped birth statistical mechanics, the physics of systems with enormous numbers of particles.",
+        analogy: "Picture a single pinball being hit from every direction by thousands of invisible smaller balls. Its random zig-zag path is the only evidence that those smaller balls exist at all.",
+        realWorld: "Brownian motion gave scientists indirect proof of atoms before any microscope could see one directly — a reminder that you can prove something exists by watching its footprints.",
+        visual: "brownian"
+      },
+      {
+        title: "Borrowing Nature's Patents",
+        story: "Every living thing on Earth has been running its own multi-billion-year research and development lab. Biomimicry is humanity finally reading nature's lab notes.",
+        science: "Biomimicry harnesses nature's designs, processes, and ecosystems to solve engineering challenges. It has three forms: Biomimicry of Designs (copying a shape or structure), Biomimicry of Processes (copying a mechanism), and Biomimicry of Ecosystems (copying how whole systems balance themselves).",
+        analogy: "Designs are like copying a single tool from nature's toolbox (a shape). Processes are like copying nature's recipe (a method). Ecosystems are like copying nature's entire kitchen, where everything works together.",
+        realWorld: "George de Mestral examined burrs stuck to his dog's fur under a microscope and found tiny hooks catching on fur loops — and Velcro was born. The Eastgate Centre in Harare copies termite mound ventilation to cool a building without air conditioning. Sunflowers absorb heavy metals from soil for bioremediation; oil-eating bacteria like Alcanivorax borkumensis helped clean the Deepwater Horizon spill.",
+        visual: "biomimicry-types"
+      },
+      {
+        title: "The Bird That Redesigned a Train",
+        story: "Japanese engineer Eiji Nakatsu had a problem: every time a bullet train shot out of a tunnel, it created a thunderous sonic boom that rattled nearby homes. The answer was waiting in a riverside bird he'd watched his whole life.",
+        science: "The kingfisher dives into water at high speed with almost no splash, because its beak's long, narrow shape slices through the density change between air and water with minimal disturbance. Nakatsu shaped the nose of the Shinkansen Series 500 train after the kingfisher's beak, reducing drag and the pressure wave that caused the sonic boom. Owl wings inspired the pantograph (reducing noise/vibration), and penguin feet inspired the diamond-shaped wheel arrangement (reducing wear).",
+        analogy: "The kingfisher's beak is like a needle slipping into fabric instead of a fist punching through it — same destination, far less disruption.",
+        realWorld: "The result: a train that reached 300 km/h (186 mph), used less energy, ran quieter, and needed less maintenance — all from copying three animals' bodies.",
+        visual: "kingfisher-train"
+      },
+      {
+        title: "Reading Life's Source Code",
+        story: "If DNA is an instruction scroll, bioinformatics is the librarian who can search a billion scrolls in seconds to find the one sentence that matters.",
+        science: "Bioinformatics combines biology and computer science to analyze biological data at scale — critical for genomics (assembling and annotating genomes), proteomics (predicting protein function), and drug discovery (identifying drug targets). It helps researchers compare genomes between sick and healthy individuals to isolate disease-linked genetic variations.",
+        analogy: "Searching the human genome by hand for a disease-causing mutation is like searching for one specific grain of sand on every beach on Earth. Bioinformatics is the machine that sorts the beaches for you.",
+        realWorld: "Bioinformatics underlies how researchers narrow down genetic variations linked to inherited conditions like Huntington's disease, comparing genomes at a scale no human could do by hand.",
+        visual: "bioinformatics"
+      }
+    ],
+    quiz: [
+      { q: "What made biology an independent scientific discipline?", options: ["Its use of telescopes", "Its own methods: observation, experimentation, hypothesis testing, peer review", "It never borrows from other sciences", "It only studies plants"], correct: 1, explain: "Biology has its own systematic methods, even though it also draws on chemistry, physics, and other fields." },
+      { q: "Who first observed the random jittering of particles now called Brownian motion?", options: ["Jean-Baptiste Perrin", "Gregor Mendel", "Robert Brown", "Charles Darwin"], correct: 2, explain: "Robert Brown observed it in 1827; Perrin later explained the physics behind it." },
+      { q: "Velcro is an example of which type of biomimicry?", options: ["Biomimicry of Ecosystems", "Biomimicry of Designs", "Biomimicry of Processes", "Biomimicry of Behavior"], correct: 1, explain: "Velcro copies the shape/structure of burr hooks — a design, not a whole process or ecosystem." },
+      { q: "Which animal inspired the nose shape of the Shinkansen Series 500 train?", options: ["Owl", "Penguin", "Kingfisher", "Dolphin"], correct: 2, explain: "The kingfisher's beak shape reduced drag and the sonic boom when exiting tunnels." },
+      { q: "What field combines biology and computer science to analyze large-scale biological data?", options: ["Biomimicry", "Bioremediation", "Bioinformatics", "Biophysics"], correct: 2, explain: "Bioinformatics is essential for genomics, proteomics, and drug discovery." }
+    ],
+    memoryPalace: [
+      { term: "Biomimicry", hook: "Nature's patent office — humans finally reading the lab notes." },
+      { term: "Brownian Motion", hook: "The trembling pollen that proved invisible atoms exist." },
+      { term: "Bioinformatics", hook: "The librarian who searches a billion genetic scrolls in seconds." }
+    ]
+  },
+  {
+    id: 2,
+    slug: "architecture",
+    icon: "Flask",
+    color: "peach",
+    chapterTitle: "The Molecules That Built Life",
+    subtitle: "Carbohydrates, Proteins, Lipids & Nucleic Acids",
+    mapLabel: "Molecule Bay",
+    heroStory: "Strip away skin, bone, and leaf, and every living thing is built from the same small set of molecular bricks. This chapter opens the toy box.",
+    sections: [
+      {
+        title: "Four Atoms, Infinite Life",
+        story: "If life had a parts list, it would be embarrassingly short: hydrogen, oxygen, nitrogen, and carbon. Yet from these four atoms, nature builds everything from a mushroom to a whale.",
+        science: "Nearly all life forms are composed mainly of four elements — hydrogen, oxygen, nitrogen, and carbon. Carbon is essential because it bonds with other atoms to form large, complex compounds: proteins, carbohydrates, lipids, and nucleic acids.",
+        analogy: "Carbon is like a LEGO stud that can connect in four directions at once — which is exactly why it can build endless different shapes, unlike most other atoms.",
+        realWorld: "Every macromolecule in your body — the keratin in your hair, the glucose in your blood, the DNA in your cells — is a different arrangement of essentially the same four atomic LEGO pieces.",
+        visual: "four-elements"
+      },
+      {
+        title: "Sugar's Family Tree",
+        story: "Not all sugar is the same kind of sweet. Some sugars are single notes; others are whole chords; some are entire symphonies of linked rings.",
+        science: "Carbohydrates are classified as simple (monosaccharides like glucose, fructose, galactose; disaccharides like sucrose, lactose, maltose) or complex polysaccharides (starch, glycogen, cellulose). They contain hydrogen and oxygen in a 2:1 ratio, like water, and serve as the body's primary energy source.",
+        analogy: "A monosaccharide is a single bead. A disaccharide is two beads strung together. A polysaccharide is a long necklace of hundreds of beads — sometimes for storing energy (starch, glycogen), sometimes for building structure (cellulose).",
+        realWorld: "Sucrose (table sugar) is glucose and fructose linked together — about three times sweeter than maltose. Cellulose, made of the same glucose units, instead builds the rigid walls of every plant cell you've ever touched.",
+        visual: "carb-classification"
+      },
+      {
+        title: "Proteins: Nature's Origami Machines",
+        story: "A protein starts as a single long string of amino acid beads — but a string can't catch oxygen, fight viruses, or contract a muscle. So the string folds. And folds. And folds again, until it becomes a precise three-dimensional machine.",
+        science: "Proteins are built from 20 amino acids, linked by peptide bonds into polypeptide chains. They have four structural levels: primary (the amino acid sequence), secondary (α-helices and β-pleated sheets from hydrogen bonding), tertiary (the full 3D fold, driven by interactions between R groups), and quaternary (multiple polypeptide chains combining, as in hemoglobin's four chains).",
+        analogy: "Primary structure is the order of words in a sentence. Secondary structure is the sentence curling into a comfortable shape. Tertiary structure is the whole page folding into an origami crane. Quaternary structure is several cranes linking wingtip to wingtip to form one larger sculpture.",
+        realWorld: "Hemoglobin's quaternary structure — two α-chains and two β-chains — is precisely why your red blood cells can grab oxygen in the lungs and release it in your toes.",
+        visual: "protein-folding"
+      },
+      {
+        title: "Lipids: The Oily Architects",
+        story: "Lipids refuse to mix with water — and that single stubborn trait is exactly why your cells have a boundary between 'inside' and 'outside' at all.",
+        science: "Lipids are hydrophobic organic molecules making up 18–25% of adult body mass. They include triglycerides (energy storage), phospholipids (cell membranes, with hydrophilic heads and hydrophobic tails), steroids (like cholesterol and sex hormones), and waxes (protective coatings).",
+        analogy: "A phospholipid is like a person holding an umbrella in the rain — the 'head' wants to be wet (hydrophilic), the 'tail' wants to stay dry (hydrophobic). Line up millions of these back-to-back-to-back, and you get a self-assembling membrane.",
+        realWorld: "Every cell membrane in your body is a phospholipid bilayer — two layers of these umbrella-molecules, tails pointing inward, heads facing the watery world on both sides.",
+        visual: "phospholipid-membrane"
+      },
+      {
+        title: "The Instruction Scroll",
+        story: "Hidden inside every cell is an ancient instruction scroll. This scroll is DNA, carrying the secrets that guide every living organism — what color its eyes will be, how its enzymes will fold, whether it will have fur or feathers.",
+        science: "Nucleic acids (DNA and RNA) are built from nucleotides — a sugar, a phosphate group, and a nitrogenous base. DNA is double-stranded with bases A-T and G-C; RNA is single-stranded with uracil replacing thymine. DNA stores genetic instructions; RNA — as mRNA, tRNA, and rRNA — carries out protein synthesis.",
+        analogy: "DNA is the master manuscript locked in the library vault. RNA is the photocopy that's allowed to leave the building and actually get the work done.",
+        realWorld: "Every time a cell divides, it must copy this entire scroll perfectly — a few typos, and the consequences can range from harmless to life-altering.",
+        visual: "dna-rna"
+      }
+    ],
+    quiz: [
+      { q: "Which four elements make up nearly all life forms?", options: ["Carbon, hydrogen, oxygen, nitrogen", "Carbon, sodium, chlorine, iron", "Oxygen, helium, neon, carbon", "Hydrogen, sulfur, phosphorus, calcium"], correct: 0, explain: "These four atoms combine to build proteins, carbohydrates, lipids, and nucleic acids." },
+      { q: "Sucrose is a disaccharide made of which two monosaccharides?", options: ["Glucose and galactose", "Glucose and fructose", "Fructose and galactose", "Glucose and glucose"], correct: 1, explain: "Sucrose (table sugar) breaks down into glucose and fructose upon hydrolysis." },
+      { q: "Which level of protein structure involves multiple polypeptide chains combining, as in hemoglobin?", options: ["Primary", "Secondary", "Tertiary", "Quaternary"], correct: 3, explain: "Hemoglobin's quaternary structure has 2 α-chains and 2 β-chains." },
+      { q: "What makes phospholipids able to form a cell membrane?", options: ["They are entirely hydrophobic", "They are entirely hydrophilic", "They have both a hydrophilic head and hydrophobic tail", "They contain no carbon"], correct: 2, explain: "This dual nature lets them self-assemble into a bilayer separating watery environments." },
+      { q: "What nitrogenous base does RNA use in place of DNA's thymine?", options: ["Adenine", "Guanine", "Cytosine", "Uracil"], correct: 3, explain: "RNA uses uracil; DNA uses thymine. Both pair with adenine." }
+    ],
+    memoryPalace: [
+      { term: "DNA", hook: "The instruction book — locked safely in the library vault." },
+      { term: "Protein", hook: "The machine built by folding instructions into origami." },
+      { term: "Phospholipid", hook: "An umbrella molecule — head wet, tail dry, membrane born." }
+    ]
+  },
+  {
+    id: 3,
+    slug: "code",
+    icon: "Dna",
+    color: "lavender",
+    chapterTitle: "The Code Inside Every Cell",
+    subtitle: "Genetics, Inheritance & Information Transfer",
+    mapLabel: "Heredity Hollow",
+    heroStory: "Every trait you have — eye color, blood type, even your risk for certain diseases — is the outcome of a centuries-old genetic mystery that one monk, growing pea plants in a monastery garden, began to solve.",
+    sections: [
+      {
+        title: "The Monk Who Counted Peas",
+        story: "Gregor Mendel didn't have a microscope powerful enough to see a gene. What he had was patience, thousands of pea plants, and an obsessive habit of counting.",
+        science: "Genetics is the study of heredity — how traits pass between generations. Genes are segments of DNA carrying instructions. Alleles are different versions of a gene (e.g., blood type alleles A, B, O). An individual can be homozygous dominant (FF), homozygous recessive (ff), or heterozygous (Ff) for a trait.",
+        analogy: "A gene is like a recipe in a cookbook for 'eye color.' An allele is one specific version of that recipe — one might say 'add brown,' another might say 'add blue.'",
+        realWorld: "Mendel's pea experiments — studying traits like flower color — laid the foundation for every modern field from genetic counseling to CRISPR gene editing.",
+        visual: "mendel-alleles"
+      },
+      {
+        title: "The Genetic Mystery Box",
+        story: "A Punnett Square is a detective's grid: given two parents' genetic 'suspects,' it predicts exactly which combinations of traits their offspring could inherit — and in what proportions.",
+        science: "The Punnett Square, developed by Reginald Punnett, predicts genotypes and phenotypes of offspring. In a monohybrid cross of a homozygous dominant (PP) and homozygous recessive (pp) parent, all offspring are heterozygous (Pp) and show the dominant phenotype. Mendel's Law of Segregation states alleles separate randomly during gamete formation; the Law of Independent Assortment states genes for different traits sort independently.",
+        analogy: "Think of a Punnett Square as a tic-tac-toe board where each parent's two alleles are written along the top and side — and every square inside is a possible child.",
+        realWorld: "Punnett Squares are still used today in plant and animal breeding (predicting disease resistance or crop yield) and in medical genetics (assessing a family's risk of inherited disease).",
+        visual: "punnett-interactive"
+      },
+      {
+        title: "When Genes Don't Play by Simple Rules",
+        story: "Sometimes one allele doesn't simply dominate the other — they blend like watercolors, or they both shout at once, or one gene secretly controls a completely different gene's volume knob.",
+        science: "In complete dominance, one allele fully masks the other. In incomplete dominance, alleles blend (red × white snapdragon = pink). In codominance, both alleles are fully expressed (blood type AB). Epistasis occurs when one gene (epistatic) masks or modifies another gene (hypostatic) at a different locus — as in Labrador Retriever coat color, where the B gene controls black/brown and the E gene controls pigment distribution.",
+        analogy: "Complete dominance is one singer's voice completely covering another's. Incomplete dominance is two singers blending into a duet. Codominance is both singers performing solos simultaneously, equally audible. Epistasis is a sound engineer (one gene) who can mute a whole microphone (another gene) regardless of what's being sung.",
+        realWorld: "The human ABO blood group system is a real-world codominance example: people with both A and B alleles express both antigens, producing type AB blood.",
+        visual: "dominance-types"
+      },
+      {
+        title: "When the Code Has a Typo",
+        story: "A single misspelled 'word' in the genetic instruction scroll can ripple into a lifelong condition — and whether that typo shows up depends entirely on how it's inherited.",
+        science: "Single-gene (Mendelian) disorders follow specific inheritance patterns: Autosomal Dominant (one mutant copy is enough, e.g., Huntington's disease), Autosomal Recessive (two mutant copies needed, e.g., cystic fibrosis), and X-linked (mutated gene on the X chromosome, e.g., haemophilia — fathers cannot pass X-linked traits to sons). Genetic counseling and carrier screening can help assess risk.",
+        analogy: "A dominant disorder is a loud typo — visible in every generation. A recessive disorder is a quiet typo — it can hide for generations in 'carriers' until two carriers happen to have a child together.",
+        realWorld: "Because fathers pass their single X chromosome only to daughters, X-linked disorders like haemophilia show a distinctive inheritance pattern that genetic counselors use to map family risk.",
+        visual: "inheritance-patterns"
+      },
+      {
+        title: "Copying the Scroll, Letter by Letter",
+        story: "Before a cell can divide, it must copy its entire instruction scroll — billions of letters — with almost no mistakes. A small army of molecular machines makes this possible.",
+        science: "DNA replication is semi-conservative: each new DNA molecule has one original strand and one newly made strand. Helicase unwinds the double helix; Primase lays down RNA primers; DNA Polymerase III synthesizes the new strand; Exonuclease removes primers; DNA Polymerase I fills gaps; Ligase seals the nicks. The leading strand synthesizes continuously; the lagging strand synthesizes in Okazaki fragments.",
+        analogy: "Helicase is the zipper that pulls the double helix apart. DNA Polymerase is the scribe copying each letter. Ligase is the bookbinder who glues the final pages together so nothing falls apart.",
+        realWorld: "This same replication machinery is hijacked and studied in cancer research, antiviral drug design, and CRISPR-based gene editing.",
+        visual: "dna-replication"
+      },
+      {
+        title: "From Scroll to Statue",
+        story: "DNA is the master plan, but a plan alone builds nothing. The Central Dogma is the assembly line that turns a written instruction into an actual, functioning protein machine.",
+        science: "The Central Dogma states that genetic information flows from DNA → RNA → protein. In transcription, RNA polymerase reads the DNA template strand and builds a complementary mRNA strand. In translation, ribosomes read mRNA codons, and tRNA molecules deliver matching amino acids, linking them into a growing polypeptide chain.",
+        analogy: "Transcription is photocopying a sentence from a sealed book onto a removable note. Translation is a team of construction workers (tRNAs) reading that note codon by codon and bricklaying (peptide bonds) a wall (protein) exactly to spec.",
+        realWorld: "Every protein in your body — every enzyme, every hormone, every muscle fiber — exists because this exact DNA-to-RNA-to-protein pipeline ran successfully, likely trillions of times today alone.",
+        visual: "central-dogma"
+      }
+    ],
+    quiz: [
+      { q: "What is an allele?", options: ["A type of cell", "A different version of a gene", "A protein enzyme", "A chromosome pair"], correct: 1, explain: "Alleles are alternative forms of the same gene, such as different blood type alleles." },
+      { q: "In a monohybrid cross between PP and pp parents, what genotype do all offspring have?", options: ["PP", "pp", "Pp", "A mix of all three"], correct: 2, explain: "All offspring receive one P and one p allele, making them heterozygous (Pp)." },
+      { q: "What is incomplete dominance an example of?", options: ["Alleles blending into an intermediate phenotype", "One allele fully masking another", "Both alleles being equally expressed", "A gene controlling another gene"], correct: 0, explain: "Incomplete dominance produces a blended phenotype, like pink flowers from red x white parents." },
+      { q: "Why can a father never pass an X-linked disorder to his son?", options: ["Sons are immune to X-linked disorders", "Fathers pass their Y chromosome, not X, to sons", "X-linked disorders only affect daughters", "Sons don't inherit any chromosomes from fathers"], correct: 1, explain: "Sons receive the father's Y chromosome and the mother's X chromosome." },
+      { q: "Which enzyme unwinds the DNA double helix during replication?", options: ["Ligase", "Primase", "Helicase", "Exonuclease"], correct: 2, explain: "Helicase breaks the hydrogen bonds between base pairs to separate the two strands." },
+      { q: "What is the correct order of the Central Dogma?", options: ["Protein → RNA → DNA", "DNA → RNA → Protein", "RNA → DNA → Protein", "DNA → Protein → RNA"], correct: 1, explain: "Genetic information flows from DNA, to RNA via transcription, to protein via translation." }
+    ],
+    memoryPalace: [
+      { term: "Punnett Square", hook: "A genetic tic-tac-toe board predicting every possible child." },
+      { term: "Epistasis", hook: "A sound engineer's gene muting another gene's microphone." },
+      { term: "Central Dogma", hook: "Scroll to photocopy to construction crew: DNA → RNA → Protein." }
+    ]
+  },
+  {
+    id: 4,
+    slug: "machines",
+    icon: "Gear",
+    color: "sky",
+    chapterTitle: "The Molecular Machines",
+    subtitle: "Enzymes, Catalysis & Kinetics",
+    mapLabel: "Enzyme Workshop",
+    heroStory: "Inside you, right now, thousands of microscopic machines are working at impossible speed — each one shaped perfectly for one job, and one job only.",
+    sections: [
+      {
+        title: "The Hill Made Smaller",
+        story: "Every chemical reaction has a hill to climb before it can happen — a barrier called activation energy. Enzymes don't remove the hill. They quietly carve a shorter, gentler path up it.",
+        science: "Enzymes are biological catalysts — mostly proteins — that speed up chemical reactions by lowering the activation energy required, without being consumed themselves. They bind substrates at a specific active site, forming an enzyme-substrate complex (ES), before releasing product (E + P) and resetting for another cycle.",
+        analogy: "Without an enzyme, a reaction is like pushing a boulder over a tall mountain. With an enzyme, the same boulder rolls through a tunnel carved straight through that mountain.",
+        realWorld: "Digestive enzymes like pepsin and lipase make it possible to break down a meal in hours instead of the months it might take without biological catalysis.",
+        visual: "activation-energy"
+      },
+      {
+        title: "Lock, Key, or Glove?",
+        story: "For decades scientists pictured enzymes as a rigid lock waiting for one specific key. Then a second, more flexible idea emerged — and it changed how we understand nearly every cellular machine.",
+        science: "The Lock and Key Model (Fischer, 1894) proposes a rigid active site matching one specific substrate shape. The Induced Fit Model (Koshland, 1966) proposes the active site is flexible, changing shape as the substrate binds — like a glove adjusting to a hand. DNA polymerase, for example, adjusts its shape to match the DNA strand during replication.",
+        analogy: "Lock and key is a vending machine slot that only accepts one exact coin shape. Induced fit is a handshake — your hand subtly reshapes itself around whoever you're greeting.",
+        realWorld: "Lactase's active site fits lactose precisely, which is why lactose-intolerant people — who produce too little lactase — struggle to break down milk sugar.",
+        visual: "lock-key-induced"
+      },
+      {
+        title: "Naming the Workforce",
+        story: "With thousands of different enzymes at work, scientists needed a naming system as organized as a factory's job titles.",
+        science: "Enzymes are typically named for their substrate plus the suffix '-ase' (lipase acts on lipids, amylase on starches, protease on proteins). The Enzyme Commission (EC) assigns each enzyme a four-part number by reaction type, sorting all enzymes into six classes: Oxidoreductases (electron transfer), Transferases (group transfer), Hydrolases (hydrolysis), Lyases (addition/removal of groups), Isomerases (rearrangement), and Ligases (joining molecules using ATP).",
+        analogy: "The six enzyme classes are like six departments in a factory: movers of electrons, movers of parts, breakers, splitters, rearrangers, and joiners.",
+        realWorld: "DNA ligase — a joiner enzyme — is essential not just in your cells but in laboratory gene-editing techniques like CRISPR, where cut DNA strands must be rejoined.",
+        visual: "enzyme-classes"
+      },
+      {
+        title: "The Speed Limit and the Sweet Spot",
+        story: "Push an enzyme with more and more substrate, and at some point its speed simply maxes out — like a factory that can't hire any more workers no matter how many job applications arrive.",
+        science: "Enzyme kinetics studies reaction rates. Vmax is the maximum rate an enzyme can achieve under given conditions. KM (the Michaelis constant) reflects an enzyme's affinity for its substrate — a low KM means high affinity (needs little substrate to reach half-Vmax); a high KM means low affinity. The Michaelis-Menten equation (1913) models how reaction rate (V) depends on substrate concentration ([S]).",
+        analogy: "Vmax is a highway's absolute top speed. KM is how much 'fuel' (substrate) the engine needs before it gets halfway to that top speed — a low-KM enzyme is fuel-efficient; a high-KM enzyme is thirsty.",
+        realWorld: "Pharmaceutical researchers use KM and Vmax values to predict how drugs will behave inside the body and to design more effective, more selective medications.",
+        visual: "michaelis-menten"
+      },
+      {
+        title: "Saboteurs in the Machine",
+        story: "Not every molecule that meets an enzyme wants to help it. Some are imposters. Some are saboteurs. Some never let go at all.",
+        science: "Enzyme inhibition can be reversible (Competitive — an inhibitor resembling the substrate competes for the active site, like statins competing with cholesterol; Non-competitive — an inhibitor binds elsewhere, distorting the enzyme's shape; Uncompetitive — an inhibitor binds only the enzyme-substrate complex, trapping it) or irreversible (Covalent modification — a permanent bond forms, as with cyanide blocking cellular respiration enzymes).",
+        analogy: "Competitive inhibition is a rival grabbing the last library book before you can. Non-competitive inhibition is a sticky button on a remote control. Uncompetitive inhibition is a ride you can't exit until someone else boards. Irreversible inhibition is super-glue — once stuck, it's permanent.",
+        realWorld: "Statins are competitive inhibitors used worldwide to lower cholesterol by slowing the enzyme that produces it — a direct medical application of this exact concept.",
+        visual: "inhibition-types"
+      }
+    ],
+    quiz: [
+      { q: "What do enzymes primarily do to a chemical reaction?", options: ["Increase the energy released", "Lower the activation energy required", "Change the final product", "Consume themselves permanently"], correct: 1, explain: "Enzymes lower the activation energy barrier, speeding the reaction without being consumed." },
+      { q: "Which model proposes that an enzyme's active site changes shape to fit the substrate?", options: ["Lock and Key Model", "Induced Fit Model", "Michaelis-Menten Model", "Epistasis Model"], correct: 1, explain: "Koshland's Induced Fit Model (1966) describes a flexible, adaptable active site." },
+      { q: "A low KM value indicates that an enzyme has:", options: ["Low affinity for its substrate", "High affinity for its substrate", "No active site", "Maximum reaction speed always"], correct: 1, explain: "Low KM means the enzyme reaches half its max speed with very little substrate — high affinity." },
+      { q: "Statins are a classic example of which type of enzyme inhibition?", options: ["Non-competitive", "Uncompetitive", "Competitive", "Irreversible covalent"], correct: 2, explain: "Statins compete with cholesterol for binding to the same enzyme's active site." },
+      { q: "Which enzyme class is responsible for joining two molecules using energy from ATP?", options: ["Hydrolases", "Isomerases", "Ligases", "Oxidoreductases"], correct: 2, explain: "Ligases, like DNA ligase, join molecules together using ATP energy." }
+    ],
+    memoryPalace: [
+      { term: "Enzyme", hook: "The molecular worker that carves a tunnel through the energy mountain." },
+      { term: "Induced Fit", hook: "A handshake — the active site reshapes around its partner." },
+      { term: "Competitive Inhibitor", hook: "A rival snatching the last library book before you can." }
+    ]
+  },
+  {
+    id: 5,
+    slug: "symphony",
+    icon: "Bolt",
+    color: "teal",
+    chapterTitle: "The Energy Symphony",
+    subtitle: "Metabolism, ATP & Cellular Respiration",
+    mapLabel: "Energy Foundry",
+    heroStory: "Every cell in your body is a tiny power plant, running a never-ending symphony of breaking down and building up — and the currency that pays for it all is a single molecule called ATP.",
+    sections: [
+      {
+        title: "Breaking Down, Building Up",
+        story: "Metabolism is really two opposite dances happening at once: one dance tears molecules apart to release their stored energy, the other dance uses that energy to build something new.",
+        science: "Catabolism breaks down complex molecules into simpler ones, releasing energy (e.g., glycolysis breaking glucose into pyruvate). Anabolism builds complex molecules from simpler ones, requiring energy input (e.g., protein synthesis linking amino acids). The two are tightly balanced — catabolism's released energy fuels anabolism's construction.",
+        analogy: "Catabolism is a chewing-gum factory extracting flavor and energy from glucose, chew by chew, leaving smaller pieces behind. Anabolism is a construction site where amino-acid bricks are fused, floor by floor, into a protein skyscraper.",
+        realWorld: "Every time you digest a meal (catabolism) and then use that energy to repair muscle tissue after exercise (anabolism), you're living out this balance directly.",
+        visual: "catabolism-anabolism"
+      },
+      {
+        title: "The Currency Everyone Accepts",
+        story: "In the cellular economy, there's exactly one currency every process accepts: ATP. Cells earn it, spend it, and immediately start earning it again.",
+        science: "ATP (adenosine triphosphate) stores energy in its phosphate bonds. When ATP loses a phosphate group, it becomes ADP and releases energy for cellular work (ATP → ADP + Pi). ADP can be recharged back into ATP using energy from catabolism. This continuous interconversion is the ATP-ADP cycle, with phosphorylation as the underlying chemical event.</p>",
+        analogy: "ATP is a charged battery. ADP is the same battery, drained. The cell is constantly swapping drained batteries for charged ones at a charging station — that station is cellular respiration.",
+        realWorld: "Your muscles contracting, your neurons firing, even your cells dividing — all are 'purchases' made with ATP, spent and immediately resupplied.",
+        visual: "atp-adp-cycle"
+      },
+      {
+        title: "Four Stations on the Energy Assembly Line",
+        story: "Turning a single sugar molecule into usable energy isn't one step — it's an assembly line with four stations, each one passing along a slightly more refined product to the next.",
+        science: "Cellular respiration has four stages: (1) Glycolysis — in the cytoplasm, glucose splits into 2 pyruvate, yielding 2 net ATP and 2 NADH; (2) Pyruvate Decarboxylation — in the mitochondria, pyruvate becomes Acetyl-CoA, releasing CO2 and NADH; (3) Citric Acid Cycle (Krebs Cycle) — in the mitochondrial matrix, each rotation yields ATP, NADH, FADH2, and CO2 (turns twice per glucose); (4) Electron Transport Chain (ETC) — in the inner mitochondrial membrane, NADH and FADH2 fuel a proton gradient that ATP synthase converts into roughly 34 more ATP, with water as the byproduct.",
+        analogy: "Glycolysis is the loading dock cracking open the raw shipment. The Link Reaction repackages it. The Krebs Cycle is a rotating carousel stripping out energy piece by piece. The Electron Transport Chain is the power station's turbine, spun by a 'waterfall' of electrons, generating the overwhelming majority of the cell's usable energy.",
+        realWorld: "A single glucose molecule, processed through all four stations, yields roughly 30-38 ATP — almost all of it earned in that final electron transport chain turbine stage.",
+        visual: "respiration-stages"
+      },
+      {
+        title: "When the Turbine Has No Water",
+        story: "What happens when oxygen — the final electron acceptor at the end of the line — simply isn't available? The cell doesn't stop. It improvises.",
+        science: "Glycolysis itself doesn't require oxygen, making it anaerobic. When oxygen is unavailable, pyruvate undergoes fermentation to regenerate NAD+ and keep glycolysis running, though far less ATP is produced than with full aerobic respiration and its electron transport chain.",
+        analogy: "Aerobic respiration is a power plant running at full capacity with all its turbines spinning. Anaerobic respiration is a single emergency generator — it keeps the lights on, but only barely, and only for so long.",
+        realWorld: "This is exactly why intense muscle exertion without enough oxygen leads to a buildup of lactic acid (a fermentation byproduct) and that familiar burning fatigue.",
+        visual: "aerobic-anaerobic"
+      },
+      {
+        title: "The Sun's Energy, Two Directions",
+        story: "Plants and animals are locked in an ancient, beautiful trade: one breathes in what the other breathes out, one eats sunlight, and the other eats the plant.",
+        science: "Photosynthesis (in plants) converts sunlight, water, and CO2 into glucose and oxygen — essentially running cellular respiration's equation in reverse. Plants are the primary energy producers (autotrophs); herbivores and carnivores form a food chain that traces back to them. Animal waste and decomposing plant litter return nutrients to the soil, completing an interdependent cycle.",
+        analogy: "Cellular respiration and photosynthesis are mirror images of the same equation, running in opposite directions — one releases energy stored in glucose, the other captures sunlight to store it back into glucose.",
+        realWorld: "The oxygen you just breathed in was very likely released by a plant performing photosynthesis; the CO2 you just breathed out may become part of that same plant's next sugar molecule.",
+        visual: "photosynthesis-respiration"
+      }
+    ],
+    quiz: [
+      { q: "Catabolism and anabolism differ in that:", options: ["Catabolism builds molecules, anabolism breaks them down", "Catabolism breaks molecules down releasing energy, anabolism builds them up using energy", "They are the same process", "Neither involves energy"], correct: 1, explain: "Catabolism releases energy by breaking molecules down; anabolism consumes energy to build them up." },
+      { q: "What happens when ATP loses a phosphate group?", options: ["It becomes glucose", "It becomes ADP, releasing energy", "It becomes NADH", "It becomes a protein"], correct: 1, explain: "ATP → ADP + Pi releases energy for cellular work." },
+      { q: "Where does the Electron Transport Chain take place?", options: ["Cytoplasm", "Mitochondrial matrix", "Inner mitochondrial membrane", "Nucleus"], correct: 2, explain: "The ETC's protein complexes are embedded in the inner mitochondrial membrane." },
+      { q: "Which stage of cellular respiration does NOT require oxygen?", options: ["Electron Transport Chain", "Citric Acid Cycle", "Glycolysis", "Oxidative Phosphorylation"], correct: 2, explain: "Glycolysis occurs in the cytoplasm and proceeds without oxygen, making it anaerobic." },
+      { q: "Photosynthesis can be thought of as running which process in reverse?", options: ["Glycolysis", "DNA replication", "Cellular respiration", "Enzyme inhibition"], correct: 2, explain: "Photosynthesis captures sunlight energy to build glucose, the reverse of respiration's energy release." }
+    ],
+    memoryPalace: [
+      { term: "ATP", hook: "The energy currency — a charged battery the cell is always spending and recharging." },
+      { term: "Glycolysis", hook: "The loading dock that cracks open glucose without needing oxygen." },
+      { term: "Electron Transport Chain", hook: "The power station turbine, spun by a waterfall of electrons." }
+    ]
+  },
+  {
+    id: 6,
+    slug: "kingdom",
+    icon: "Bug",
+    color: "lavender",
+    chapterTitle: "The Invisible Kingdom",
+    subtitle: "Microbiology, Classification & Drug Discovery",
+    mapLabel: "Microbe Cove",
+    heroStory: "There is a kingdom on Earth too small to see, yet so vast it outnumbers every visible animal combined — and inside it lie both humanity's greatest threats and its greatest medical breakthroughs.",
+    sections: [
+      {
+        title: "Sorting Life by How It Eats",
+        story: "Before you can understand any organism, ask it one question: where does your food come from?",
+        science: "Organisms are classified by energy and carbon source. Autotrophs (like plants and cyanobacteria) synthesize their own organic molecules from inorganic sources such as CO2, often using sunlight (phototrophs). Heterotrophs (over 95% of organisms, including animals and fungi) obtain organic molecules by consuming other organisms. Lithotrophs use inorganic compounds like sulfur or ammonia as energy sources, often as bacteria or archaea.",
+        analogy: "Autotrophs are chefs who grow their own ingredients from raw sunlight and air. Heterotrophs are diners who must eat what someone else cooked. Lithotrophs are chefs cooking with rocks and gas instead of vegetables.",
+        realWorld: "Cyanobacteria — ancient photosynthetic autotrophs — produced much of the oxygen currently in Earth's atmosphere, making heterotrophic life like ours possible in the first place.",
+        visual: "autotroph-heterotroph"
+      },
+      {
+        title: "How a Body Takes Out the Trash",
+        story: "Nitrogen waste is dangerous if it lingers — so every animal has evolved its own strategy for hauling it away, and that strategy reveals a lot about where the animal lives.",
+        science: "Ammonotelic organisms (most aquatic animals) excrete ammonia directly, which is toxic but highly soluble, requiring lots of water. Ureotelic organisms (most mammals) excrete urea, which is less toxic and needs far less water. Uricotelic organisms (reptiles, birds) excrete uric acid, which is nearly insoluble and needs almost no water, ideal for conserving water in dry environments or inside an egg.",
+        analogy: "Ammonia disposal is like dumping waste straight into a flowing river — only possible if you're always near water. Urea disposal is like bagging trash with minimal water. Uric acid disposal is like compressing trash into a dry, solid brick you barely need water to remove.",
+        realWorld: "Birds evolved uricotelism specifically because a developing chick, sealed inside an egg, cannot afford toxic ammonia building up around it — solid uric acid is the safest option in that tiny sealed world.",
+        visual: "nitrogen-excretion"
+      },
+      {
+        title: "Six Citizens of the Invisible Kingdom",
+        story: "Step into a drop of pond water under a microscope, and you'll meet six entirely different kinds of citizens, each with its own size, lifestyle, and reputation.",
+        science: "Bacteria are prokaryotic, unicellular, reproduce by binary fission (some cause disease, others cycle nutrients). Fungi are eukaryotic, often multicellular, with chitin cell walls (decomposers, used in food production). Protozoa are eukaryotic, unicellular, often with cilia/flagella (some cause diseases like malaria). Archaea are prokaryotic, often extremophiles, with distinct biochemistry. Algae are eukaryotic, mostly aquatic, photosynthetic (major oxygen producers). Viruses are acellular, genetic material in a protein coat, obligate intracellular parasites that must hijack a host cell to replicate.",
+        analogy: "Imagine a town meeting: bacteria are the simple, fast-working tradespeople; fungi are the patient decomposers; protozoa are the wandering hunters; archaea are the hermits living in extreme conditions; algae are the solar-powered gardeners; and viruses are not even residents — they're hijackers who can only 'live' by breaking into someone else's house.",
+        realWorld: "Viruses like HIV and influenza cause immense disease burden specifically because they have no machinery of their own — they must commandeer a host cell's machinery to reproduce at all.",
+        visual: "microbe-explorer"
+      },
+      {
+        title: "A Population's Life Story",
+        story: "A single bacterium dropped into a fresh nutrient broth doesn't explode into a colony overnight. It tells a four-act story first.",
+        science: "Bacterial growth has four phases: Lag Phase (slow growth as cells adapt and activate metabolism), Log Phase (exponential growth, birth rate far exceeds death rate), Stationary Phase (growth plateaus as birth and death rates equalize, resources become limited), and Death Phase (death rate exceeds birth rate as resources are depleted).",
+        analogy: "Lag phase is a new employee's first week, learning the ropes. Log phase is that employee suddenly working at full, unstoppable productivity. Stationary phase is the team reaching capacity, no longer expanding. Death phase is the team finally running out of resources to sustain itself.",
+        realWorld: "Understanding these four phases lets microbiologists time antibiotic doses for maximum effect — many antibiotics work best against rapidly dividing bacteria in the log phase.",
+        visual: "growth-curve"
+      },
+      {
+        title: "Tiny Organisms, Giant Discoveries",
+        story: "Some of medicine's biggest breakthroughs came not from giant breakthroughs in giant organisms — but from patiently studying creatures smaller than a grain of rice.",
+        science: "Model organisms provide insight into disease mechanisms because of genetic similarity to humans, ease of breeding, and short generation times. E. coli (genetics, antibiotic resistance), Saccharomyces cerevisiae/yeast (aging, cellular processes), Drosophila melanogaster/fruit flies (neurodegenerative disease, development — Parkinson's, Alzheimer's), Caenorhabditis elegans/roundworm (neural development, aging), Arabidopsis thaliana (plant genetics, food security), and Mus musculus/mice (cancer, diabetes, genetic disorders, immunology) are all widely used.",
+        analogy: "Each model organism is a stunt double standing in for the human body in a dangerous scene — close enough in genetics or biology to give real insight, without putting a human at risk.",
+        realWorld: "Much of what we know about Alzheimer's and Parkinson's disease mechanisms first emerged from studying genes in fruit flies and roundworms — organisms you could fit a thousand of on a single fingertip.",
+        visual: "model-organisms"
+      }
+    ],
+    quiz: [
+      { q: "What defines an autotroph?", options: ["It eats other organisms exclusively", "It synthesizes its own organic molecules from inorganic sources", "It lives only in extreme environments", "It cannot reproduce"], correct: 1, explain: "Autotrophs like plants make their own food from CO2 and (often) sunlight." },
+      { q: "Why do birds and reptiles excrete uric acid instead of ammonia?", options: ["Uric acid is more toxic and easier to make", "Uric acid requires almost no water to excrete safely", "They lack kidneys entirely", "Uric acid dissolves instantly in water"], correct: 1, explain: "Uric acid's near-insolubility lets it be excreted with minimal water loss." },
+      { q: "Which of these is acellular and must hijack a host cell to replicate?", options: ["Bacteria", "Fungi", "Viruses", "Algae"], correct: 2, explain: "Viruses are obligate intracellular parasites with no cellular machinery of their own." },
+      { q: "During which bacterial growth phase does the population grow exponentially?", options: ["Lag Phase", "Log Phase", "Stationary Phase", "Death Phase"], correct: 1, explain: "In the Log (exponential) Phase, birth rates far exceed death rates." },
+      { q: "Which model organism is especially important for studying neurodegenerative diseases like Parkinson's?", options: ["Arabidopsis thaliana", "Drosophila melanogaster", "E. coli", "Cyanobacteria"], correct: 1, explain: "Fruit flies share genetic pathways relevant to Parkinson's, Huntington's, and Alzheimer's research." }
+    ],
+    memoryPalace: [
+      { term: "Autotroph vs Heterotroph", hook: "The chef who grows their own food vs. the diner who must be served." },
+      { term: "Uricotelic", hook: "Trash compressed into a dry brick — perfect for a sealed egg." },
+      { term: "Virus", hook: "Not a resident of the cell kingdom — a hijacker with no house of its own." }
+    ]
+  }
+];
+
+/* ----------------------------------------------------------------------
+   COLOR TOKEN HELPERS
+---------------------------------------------------------------------- */
+const COLORS = {
+  sage:    { bg: "#A8C3A0", deep: "#7FA178", soft: "#E7EFE3", text: "#3F5A38" },
+  peach:   { bg: "#F4D4C4", deep: "#E8B89E", soft: "#FBEDE4", text: "#7A4A33" },
+  lavender:{ bg: "#C9BFE8", deep: "#A89CD6", soft: "#EFEBF8", text: "#4F4376" },
+  sky:     { bg: "#B8D4E8", deep: "#8DB6D4", soft: "#EAF2F8", text: "#34556E" },
+  teal:    { bg: "#7FB5AE", deep: "#5E938C", soft: "#E3EFED", text: "#2E5650" },
+};
+
+/* ----------------------------------------------------------------------
+   PROGRESS CONTEXT (simple state, no localStorage per artifact rules)
+---------------------------------------------------------------------- */
+function useProgress(){
+  const [completed, setCompleted] = useState({}); // {moduleId: {sections: Set, quizDone: bool, quizScore: n}}
+  const markSection = useCallback((modId, idx) => {
+    setCompleted(prev => {
+      const mod = prev[modId] || { sections: new Set(), quizDone: false, quizScore: 0 };
+      const newSections = new Set(mod.sections);
+      newSections.add(idx);
+      return { ...prev, [modId]: { ...mod, sections: newSections } };
+    });
+  }, []);
+  const markQuiz = useCallback((modId, score, total) => {
+    setCompleted(prev => {
+      const mod = prev[modId] || { sections: new Set(), quizDone: false, quizScore: 0 };
+      return { ...prev, [modId]: { ...mod, quizDone: true, quizScore: score, quizTotal: total } };
+    });
+  }, []);
+  const getModuleProgress = useCallback((modId, totalSections) => {
+    const mod = completed[modId];
+    if(!mod) return 0;
+    const sectionPct = (mod.sections.size / totalSections) * 70;
+    const quizPct = mod.quizDone ? 30 : 0;
+    return Math.round(sectionPct + quizPct);
+  }, [completed]);
+  const isModuleStarted = useCallback((modId) => {
+    return !!completed[modId];
+  }, [completed]);
+  const overallProgress = useMemo(() => {
+    let total = 0;
+    MODULES.forEach(m => { total += getModuleProgress(m.id, m.sections.length); });
+    return Math.round(total / MODULES.length);
+  }, [completed, getModuleProgress]);
+
+  return { completed, markSection, markQuiz, getModuleProgress, isModuleStarted, overallProgress };
+}
+
+/* ----------------------------------------------------------------------
+   FLOATING PARTICLES (ambient hero atmosphere)
+---------------------------------------------------------------------- */
+function FloatingParticles({ count = 14, color }){
+  const particles = useMemo(() => Array.from({length: count}).map((_, i) => ({
+    id: i,
+    size: 4 + Math.random() * 10,
+    left: Math.random() * 100,
+    top: Math.random() * 100,
+    duration: 12 + Math.random() * 14,
+    delay: Math.random() * 6,
+    opacity: 0.15 + Math.random() * 0.3,
+  })), [count]);
+  return (
+    <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+      {particles.map(p => (
+        <span
+          key={p.id}
+          style={{
+            position:'absolute',
+            left:`${p.left}%`, top:`${p.top}%`,
+            width:p.size, height:p.size,
+            borderRadius:'50%',
+            background: color || 'radial-gradient(circle, rgba(168,195,160,0.6), transparent 70%)',
+            opacity:p.opacity,
+            animation:`floaty ${p.duration}s ease-in-out ${p.delay}s infinite`,
+          }}
+        />
+      ))}
+      <style>{`
+        @keyframes floaty {
+          0%, 100% { transform: translateY(0px) translateX(0px); }
+          25% { transform: translateY(-22px) translateX(10px); }
+          50% { transform: translateY(-8px) translateX(-14px); }
+          75% { transform: translateY(-30px) translateX(6px); }
+        }
+      `}</style>
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------------------
+   GLOWING CELL HERO ILLUSTRATION
+---------------------------------------------------------------------- */
+function GlowingCell(){
+  return (
+    <div className="relative w-full max-w-md mx-auto aspect-square">
+      <div className="absolute inset-0 rounded-full" style={{
+        background:'radial-gradient(circle, rgba(168,195,160,0.35), transparent 70%)',
+        filter:'blur(30px)',
+      }} />
+      <svg viewBox="0 0 400 400" className="relative w-full h-full">
+        <defs>
+          <radialGradient id="cellBody" cx="40%" cy="35%" r="70%">
+            <stop offset="0%" stopColor="#EAF2F8" />
+            <stop offset="55%" stopColor="#C9E3DA" />
+            <stop offset="100%" stopColor="#9FC9BD" />
+          </radialGradient>
+          <radialGradient id="nucleus" cx="45%" cy="40%" r="65%">
+            <stop offset="0%" stopColor="#E8DCF5" />
+            <stop offset="100%" stopColor="#B8A4DE" />
+          </radialGradient>
+        </defs>
+        <ellipse cx="200" cy="210" rx="150" ry="130" fill="url(#cellBody)" opacity="0.92"/>
+        <ellipse cx="200" cy="210" rx="150" ry="130" fill="none" stroke="#7FB5AE" strokeWidth="2" opacity="0.4"/>
+        <ellipse cx="170" cy="195" rx="55" ry="48" fill="url(#nucleus)" opacity="0.95"/>
+        <ellipse cx="160" cy="185" rx="14" ry="11" fill="#7A6BA8" opacity="0.5"/>
+        <circle cx="270" cy="150" r="18" fill="#F4D4C4" opacity="0.8"/>
+        <circle cx="120" cy="270" r="14" fill="#A8C3A0" opacity="0.7"/>
+        <circle cx="260" cy="260" r="10" fill="#B8D4E8" opacity="0.8"/>
+        <circle cx="100" cy="150" r="8" fill="#E8B89E" opacity="0.7"/>
+        <path d="M 90 220 Q 130 200 110 240 Q 150 230 130 270" stroke="#7FA178" strokeWidth="2" fill="none" opacity="0.4" strokeLinecap="round"/>
+      </svg>
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------------------
+   NAVBAR
+---------------------------------------------------------------------- */
+function NavBar({ view, setView, overallProgress }){
+  return (
+    <nav className="fixed top-0 left-0 right-0 z-50 px-4 sm:px-8 pt-4">
+      <div className="max-w-6xl mx-auto glass rounded-2xl px-4 sm:px-6 py-3 flex items-center justify-between">
+        <button
+          onClick={() => setView({ page: 'home' })}
+          className="flex items-center gap-2 font-display text-lg sm:text-xl focus-ring rounded-lg px-1"
+          style={{color:'var(--ink)'}}
+        >
+          <Icon.Leaf size={22} style={{color:'var(--sage-deep)'}} />
+          <span>The Living Library</span>
+        </button>
+        <div className="hidden md:flex items-center gap-1">
+          <button onClick={() => setView({page:'map'})} className="px-3 py-1.5 rounded-full text-sm font-medium underline-grow focus-ring" style={{color:'var(--ink-soft)'}}>Journey Map</button>
+          <button onClick={() => setView({page:'progress'})} className="px-3 py-1.5 rounded-full text-sm font-medium underline-grow focus-ring" style={{color:'var(--ink-soft)'}}>My Journey</button>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="hidden sm:flex items-center gap-2 text-xs specimen-tag" style={{color:'var(--ink-soft)'}}>
+            <span>{overallProgress}% explored</span>
+          </div>
+          <div className="w-9 h-9 rounded-full grid place-items-center" style={{background:'var(--sage)'}}>
+            <Icon.Sparkle size={16} style={{color:'#fff'}} />
+          </div>
+        </div>
+      </div>
+    </nav>
+  );
+}
+
+/* ----------------------------------------------------------------------
+   HOME PAGE
+---------------------------------------------------------------------- */
+function HomePage({ setView, progress }){
+  return (
+    <div className="paper-texture">
+      {/* HERO */}
+      <section className="relative min-h-[92vh] flex items-center pt-28 pb-16 px-4 sm:px-8 overflow-hidden">
+        <div className="absolute inset-0" style={{
+          background:'linear-gradient(160deg, #FAF6EE 0%, #F0EEE3 35%, #E9F0EA 70%, #E3EEF0 100%)'
+        }} />
+        <FloatingParticles count={16} />
+        <div className="relative max-w-6xl mx-auto w-full grid md:grid-cols-2 gap-12 items-center">
+          <div>
+            <M.div initial={{opacity:0, y:14}} animate={{opacity:1, y:0}} transition={{duration:0.7}}>
+              <span className="specimen-tag inline-block mb-5 px-3 py-1 rounded-full" style={{background:'rgba(168,195,160,0.25)', color:'var(--sage-deep)'}}>
+                six chapters · one living world
+              </span>
+              <h1 className="font-display text-5xl sm:text-6xl lg:text-7xl leading-[0.98] mb-5" style={{color:'var(--ink)'}}>
+                The Living<br/>Library
+              </h1>
+              <p className="font-display italic text-xl sm:text-2xl mb-7" style={{color:'var(--teal-deep)'}}>
+                Where biology becomes a story.
+              </p>
+              <p className="text-base sm:text-lg leading-relaxed mb-9 max-w-md" style={{color:'var(--ink-soft)'}}>
+                Step inside a microscopic universe. Six chapters. One continuous thread of curiosity —
+                from the blueprint of life itself to the invisible kingdom that shapes our medicine.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  onClick={() => setView({page:'map'})}
+                  className="px-7 py-3.5 rounded-full font-semibold text-sm sm:text-base focus-ring transition-transform hover:scale-[1.03]"
+                  style={{background:'var(--sage-deep)', color:'#fff', boxShadow:'0 10px 26px rgba(127,161,120,0.35)'}}
+                >
+                  Begin the Journey →
+                </button>
+                <button
+                  onClick={() => setView({page:'progress'})}
+                  className="px-7 py-3.5 rounded-full font-semibold text-sm sm:text-base focus-ring glass-deep transition-transform hover:scale-[1.03]"
+                  style={{color:'var(--ink)'}}
+                >
+                  View My Progress
+                </button>
+              </div>
+            </M.div>
+          </div>
+          <M.div initial={{opacity:0, scale:0.9}} animate={{opacity:1, scale:1}} transition={{duration:0.9, delay:0.15}}>
+            <GlowingCell />
+          </M.div>
+        </div>
+      </section>
+
+      {/* JOURNEY MAP PREVIEW */}
+      <section className="relative px-4 sm:px-8 py-20">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-14">
+            <span className="specimen-tag" style={{color:'var(--sage-deep)'}}>the journey map</span>
+            <h2 className="font-display text-3xl sm:text-4xl mt-3" style={{color:'var(--ink)'}}>Six Islands, One Living World</h2>
+            <p className="mt-3 max-w-xl mx-auto" style={{color:'var(--ink-soft)'}}>Each chapter is a destination. Wander in any order — the map remembers where you've been.</p>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {MODULES.map((mod, i) => (
+              <ModuleCard key={mod.id} mod={mod} index={i} onClick={() => setView({page:'module', moduleId: mod.id})} progress={progress.getModuleProgress(mod.id, mod.sections.length)} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <Footer />
+    </div>
+  );
+}
+
+function ModuleCard({ mod, index, onClick, progress }){
+  const c = COLORS[mod.color];
+  const IconComp = Icon[mod.icon];
+  return (
+    <M.button
+      onClick={onClick}
+      initial={{opacity:0, y:20}}
+      whileInView={{opacity:1, y:0}}
+      viewport={{once:true, margin:"-60px"}}
+      transition={{duration:0.5, delay: index * 0.06}}
+      className="text-left rounded-3xl p-6 glass-deep relative overflow-hidden group focus-ring transition-transform hover:-translate-y-1"
+      style={{minHeight:220}}
+    >
+      <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full opacity-25 group-hover:opacity-40 transition-opacity" style={{background:c.bg}} />
+      <div className="relative flex items-start justify-between mb-5">
+        <div className="w-12 h-12 rounded-2xl grid place-items-center" style={{background:c.bg}}>
+          <IconComp size={22} style={{color:c.text}} />
+        </div>
+        <span className="specimen-tag" style={{color:c.deep}}>0{mod.id}</span>
+      </div>
+      <p className="specimen-tag mb-1.5" style={{color:c.deep}}>{mod.mapLabel}</p>
+      <h3 className="font-display text-xl leading-snug mb-2" style={{color:'var(--ink)'}}>{mod.chapterTitle}</h3>
+      <p className="text-sm leading-relaxed mb-4" style={{color:'var(--ink-soft)'}}>{mod.subtitle}</p>
+      <div className="absolute bottom-5 left-6 right-6">
+        <div className="h-1.5 rounded-full overflow-hidden" style={{background:'rgba(0,0,0,0.07)'}}>
+          <div className="h-full rounded-full transition-all duration-700" style={{width:`${progress}%`, background:c.deep}} />
+        </div>
+        <div className="flex justify-between mt-1.5">
+          <span className="text-xs font-medium" style={{color:c.deep}}>{progress > 0 ? `${progress}% explored` : 'Not yet visited'}</span>
+          {progress >= 100 && <Icon.Check size={14} style={{color:c.deep}} />}
+        </div>
+      </div>
+    </M.button>
+  );
+}
+
+function Footer(){
+  return (
+    <footer className="px-4 sm:px-8 py-12 text-center">
+      <div className="leaf-divider max-w-md mx-auto mb-6" />
+      <p className="font-display italic text-sm" style={{color:'var(--ink-soft)'}}>
+        "Biology is not memorized. It is experienced."
+      </p>
+    </footer>
+  );
+}
+
+/* ----------------------------------------------------------------------
+   JOURNEY MAP PAGE (fantasy map of all 6 chapters)
+---------------------------------------------------------------------- */
+function MapPage({ setView, progress }){
+  return (
+    <div className="min-h-screen pt-28 px-4 sm:px-8 pb-20 paper-texture" style={{background:'linear-gradient(160deg, #FAF6EE, #EEF3EC)'}}>
+      <div className="max-w-5xl mx-auto">
+        <div className="text-center mb-12">
+          <span className="specimen-tag" style={{color:'var(--sage-deep)'}}>your journey through life</span>
+          <h1 className="font-display text-4xl sm:text-5xl mt-3" style={{color:'var(--ink)'}}>The Journey Map</h1>
+          <p className="mt-3 max-w-lg mx-auto" style={{color:'var(--ink-soft)'}}>Six islands await. Tap any island to step inside its chapter.</p>
+        </div>
+
+        <div className="relative">
+          {/* dotted path connecting islands, decorative */}
+          <svg viewBox="0 0 800 900" className="hidden md:block absolute inset-0 w-full h-full pointer-events-none" style={{zIndex:0}}>
+            <path d="M120 90 L650 180 L150 350 L640 460 L160 620 L600 760" stroke="#A8C3A0" strokeWidth="3" strokeDasharray="2 14" fill="none" opacity="0.5" strokeLinecap="round"/>
+          </svg>
+          <div className="relative grid gap-8" style={{zIndex:1}}>
+            {MODULES.map((mod, i) => (
+              <MapIsland key={mod.id} mod={mod} index={i} onClick={() => setView({page:'module', moduleId: mod.id})} progress={progress.getModuleProgress(mod.id, mod.sections.length)} />
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MapIsland({ mod, index, onClick, progress }){
+  const c = COLORS[mod.color];
+  const IconComp = Icon[mod.icon];
+  const isEven = index % 2 === 0;
+  return (
+    <M.div
+      initial={{opacity:0, x: isEven ? -30 : 30}}
+      whileInView={{opacity:1, x:0}}
+      viewport={{once:true, margin:"-80px"}}
+      transition={{duration:0.55}}
+      className={`flex ${isEven ? 'justify-start' : 'justify-end'}`}
+    >
+      <button
+        onClick={onClick}
+        className="group flex items-center gap-5 glass-deep rounded-3xl p-5 sm:p-6 max-w-md w-full text-left focus-ring transition-transform hover:scale-[1.02]"
+      >
+        <div className="relative shrink-0">
+          <div className="w-20 h-20 rounded-full grid place-items-center relative" style={{background:`radial-gradient(circle at 35% 30%, ${c.bg}, ${c.deep})`}}>
+            <IconComp size={30} style={{color:'#fff'}} />
+          </div>
+          {progress >= 100 && (
+            <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full grid place-items-center" style={{background:'#fff', boxShadow:'0 2px 8px rgba(0,0,0,0.15)'}}>
+              <Icon.Check size={14} style={{color:c.deep}} />
+            </div>
+          )}
+        </div>
+        <div className="min-w-0">
+          <p className="specimen-tag mb-1" style={{color:c.deep}}>{mod.mapLabel} · Chapter {mod.id}</p>
+          <h3 className="font-display text-lg sm:text-xl mb-1" style={{color:'var(--ink)'}}>{mod.chapterTitle}</h3>
+          <p className="text-sm" style={{color:'var(--ink-soft)'}}>{mod.subtitle}</p>
+          <div className="mt-3 h-1.5 rounded-full overflow-hidden w-full" style={{background:'rgba(0,0,0,0.07)'}}>
+            <div className="h-full rounded-full" style={{width:`${progress}%`, background:c.deep}} />
+          </div>
+        </div>
+      </button>
+    </M.div>
+  );
+}
+
+/* ----------------------------------------------------------------------
+   PROGRESS PAGE
+---------------------------------------------------------------------- */
+function ProgressPage({ progress, setView }){
+  const total = MODULES.length;
+  const completedCount = MODULES.filter(m => progress.getModuleProgress(m.id, m.sections.length) >= 100).length;
+  return (
+    <div className="min-h-screen pt-28 px-4 sm:px-8 pb-20 paper-texture">
+      <div className="max-w-3xl mx-auto">
+        <div className="text-center mb-10">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full grid place-items-center" style={{background:'var(--lavender)'}}>
+            <Icon.Trophy size={28} style={{color:'#fff'}} />
+          </div>
+          <h1 className="font-display text-4xl" style={{color:'var(--ink)'}}>My Journey Through Life</h1>
+          <p className="mt-3" style={{color:'var(--ink-soft)'}}>{completedCount} of {total} chapters fully explored</p>
+        </div>
+
+        <div className="glass-deep rounded-3xl p-6 sm:p-8 mb-8">
+          <div className="flex items-center justify-between mb-3">
+            <span className="font-semibold" style={{color:'var(--ink)'}}>Overall Progress</span>
+            <span className="font-display text-2xl" style={{color:'var(--sage-deep)'}}>{progress.overallProgress}%</span>
+          </div>
+          <div className="h-3 rounded-full overflow-hidden" style={{background:'rgba(0,0,0,0.07)'}}>
+            <M.div initial={{width:0}} animate={{width:`${progress.overallProgress}%`}} transition={{duration:0.8}} className="h-full rounded-full" style={{background:'linear-gradient(90deg, var(--sage-deep), var(--teal-deep))'}} />
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          {MODULES.map(mod => {
+            const c = COLORS[mod.color];
+            const IconComp = Icon[mod.icon];
+            const pct = progress.getModuleProgress(mod.id, mod.sections.length);
+            const modData = progress.completed[mod.id];
+            return (
+              <button
+                key={mod.id}
+                onClick={() => setView({page:'module', moduleId: mod.id})}
+                className="w-full text-left flex items-center gap-4 glass rounded-2xl p-4 focus-ring transition-transform hover:scale-[1.01]"
+              >
+                <div className="w-11 h-11 rounded-xl grid place-items-center shrink-0" style={{background:c.bg}}>
+                  <IconComp size={20} style={{color:c.text}} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="font-medium text-sm" style={{color:'var(--ink)'}}>{mod.chapterTitle}</span>
+                    <span className="text-xs specimen-tag" style={{color:c.deep}}>{pct}%</span>
+                  </div>
+                  <div className="h-1.5 rounded-full overflow-hidden" style={{background:'rgba(0,0,0,0.07)'}}>
+                    <div className="h-full rounded-full" style={{width:`${pct}%`, background:c.deep}} />
+                  </div>
+                  {modData && modData.quizDone && (
+                    <p className="text-xs mt-1.5" style={{color:'var(--ink-soft)'}}>Quiz: {modData.quizScore}/{modData.quizTotal} correct</p>
+                  )}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------------------
+   VISUAL DIAGRAMS — small custom SVGs per concept (lightweight, on-brand)
+---------------------------------------------------------------------- */
+function ConceptVisual({ type, color }){
+  const c = COLORS[color] || COLORS.sage;
+  const Wrap = ({children}) => (
+    <div className="rounded-2xl p-5 my-2" style={{background:c.soft}}>
+      {children}
+    </div>
+  );
+  switch(type){
+    case 'tree-of-disciplines':
+      return (
+        <Wrap>
+          <svg viewBox="0 0 400 200" className="w-full h-44">
+            <path d="M200 190 L200 110" stroke={c.deep} strokeWidth="5" strokeLinecap="round"/>
+            {['Chemistry','Physics','Math','Comp. Sci'].map((label, i) => {
+              const angle = -60 + i * 40;
+              const rad = angle * Math.PI/180;
+              const x2 = 200 + Math.sin(rad)*90;
+              const y2 = 110 - Math.cos(rad)*70;
+              return (
+                <g key={label}>
+                  <line x1="200" y1="110" x2={x2} y2={y2} stroke={c.deep} strokeWidth="3" opacity="0.6" strokeLinecap="round"/>
+                  <circle cx={x2} cy={y2} r="26" fill={c.bg} opacity="0.9"/>
+                  <text x={x2} y={y2+4} textAnchor="middle" fontSize="9" fill={c.text} fontFamily="Plus Jakarta Sans">{label}</text>
+                </g>
+              );
+            })}
+            <circle cx="200" cy="190" r="34" fill={c.deep}/>
+            <text x="200" y="195" textAnchor="middle" fontSize="11" fill="#fff" fontFamily="Fraunces">Biology</text>
+          </svg>
+        </Wrap>
+      );
+    case 'brownian':
+      return (
+        <Wrap>
+          <svg viewBox="0 0 400 160" className="w-full h-36">
+            <circle cx="60" cy="80" r="3" fill={c.deep} opacity="0.3"/>
+            <circle cx="340" cy="80" r="3" fill={c.deep} opacity="0.3"/>
+            <path d="M60 80 L100 50 L130 95 L160 40 L190 70 L220 110 L250 60 L280 90 L310 50 L340 80" stroke={c.deep} strokeWidth="2" fill="none" strokeLinecap="round" opacity="0.7"/>
+            {[60,100,130,160,190,220,250,280,310,340].map((x,i)=>(
+              <circle key={i} cx={x} cy={[80,50,95,40,70,110,60,90,50,80][i]} r="4" fill={c.text}/>
+            ))}
+          </svg>
+          <p className="text-center text-xs mt-1" style={{color:c.deep}}>A particle's random walk, jostled by invisible molecules</p>
+        </Wrap>
+      );
+    case 'biomimicry-types':
+      return (
+        <Wrap>
+          <div className="grid grid-cols-3 gap-3 text-center">
+            {[['Design','Velcro: hook shape copied from burrs'],['Process','Eastgate Centre: termite-mound airflow'],['Ecosystem','Eco-roofs: mimicking forest water cycling']].map(([t,d])=>(
+              <div key={t} className="rounded-xl p-3" style={{background:c.bg}}>
+                <p className="font-display text-sm mb-1" style={{color:'#fff'}}>{t}</p>
+                <p className="text-[11px] leading-snug" style={{color:'#fff', opacity:0.92}}>{d}</p>
+              </div>
+            ))}
+          </div>
+        </Wrap>
+      );
+    case 'kingfisher-train':
+      return (
+        <Wrap>
+          <svg viewBox="0 0 400 140" className="w-full h-32">
+            <path d="M40 90 Q20 70 40 50 Q70 30 100 50 L100 90 Z" fill={c.bg}/>
+            <ellipse cx="70" cy="50" rx="6" ry="9" fill={c.deep}/>
+            <path d="M180 90 Q160 80 175 70 Q220 55 320 65 L320 95 L180 95 Z" fill={c.deep}/>
+            <circle cx="210" cy="100" r="8" fill={c.text}/>
+            <circle cx="290" cy="100" r="8" fill={c.text}/>
+          </svg>
+          <p className="text-center text-xs mt-1" style={{color:c.deep}}>The kingfisher's beak vs. the Shinkansen's nose</p>
+        </Wrap>
+      );
+    case 'bioinformatics':
+      return (
+        <Wrap>
+          <div className="flex items-center justify-center gap-4">
+            <div className="font-mono text-[10px] leading-tight p-3 rounded-lg" style={{background:c.bg, color:'#fff'}}>ATCG<br/>GGTA<br/>CCAT<br/>TTAG</div>
+            <Icon.ArrowRight size={20} style={{color:c.deep}} />
+            <div className="px-4 py-3 rounded-lg text-xs font-medium" style={{background:c.deep, color:'#fff'}}>Pattern found</div>
+          </div>
+        </Wrap>
+      );
+    case 'four-elements':
+      return (
+        <Wrap>
+          <div className="grid grid-cols-4 gap-3 text-center">
+            {['C','H','O','N'].map(el=>(
+              <div key={el} className="rounded-xl py-4" style={{background:c.bg}}>
+                <span className="font-display text-2xl" style={{color:'#fff'}}>{el}</span>
+              </div>
+            ))}
+          </div>
+        </Wrap>
+      );
+    case 'carb-classification':
+      return (
+        <Wrap>
+          <svg viewBox="0 0 380 130" className="w-full h-28">
+            <circle cx="60" cy="60" r="16" fill={c.bg}/>
+            <text x="60" y="64" textAnchor="middle" fontSize="8" fill={c.text}>Glucose</text>
+            <circle cx="150" cy="60" r="16" fill={c.bg}/><circle cx="178" cy="60" r="16" fill={c.bg}/>
+            <text x="164" y="90" textAnchor="middle" fontSize="8" fill={c.text}>Sucrose</text>
+            {[260,288,316,344].map((x,i)=>(<circle key={i} cx={x} cy="60" r="14" fill={c.bg}/>))}
+            <text x="302" y="90" textAnchor="middle" fontSize="8" fill={c.text}>Starch chain</text>
+          </svg>
+        </Wrap>
+      );
+    case 'protein-folding':
+      return (
+        <Wrap>
+          <svg viewBox="0 0 380 140" className="w-full h-32">
+            <path d="M30 30 L100 30 L100 70 L170 70 L170 110 L240 110" stroke={c.deep} strokeWidth="3" fill="none" strokeLinecap="round" opacity="0.5"/>
+            <path d="M260 90 Q300 40 340 90 Q300 130 260 90 Z" fill={c.bg} opacity="0.85"/>
+            <text x="65" y="20" fontSize="8" fill={c.deep}>primary</text>
+            <text x="300" y="60" textAnchor="middle" fontSize="8" fill={c.deep}>tertiary fold</text>
+          </svg>
+        </Wrap>
+      );
+    case 'phospholipid-membrane':
+      return (
+        <Wrap>
+          <svg viewBox="0 0 380 110" className="w-full h-28">
+            {Array.from({length:10}).map((_,i)=>{
+              const x = 20 + i*36;
+              return (
+                <g key={i}>
+                  <circle cx={x} cy="20" r="8" fill={c.deep}/>
+                  <line x1={x} y1="28" x2={x} y2="55" stroke={c.deep} strokeWidth="3" opacity="0.5"/>
+                  <circle cx={x} cy="90" r="8" fill={c.deep}/>
+                  <line x1={x} y1="82" x2={x} y2="55" stroke={c.deep} strokeWidth="3" opacity="0.5"/>
+                </g>
+              );
+            })}
+          </svg>
+          <p className="text-center text-xs mt-1" style={{color:c.deep}}>Heads out, tails in: the bilayer</p>
+        </Wrap>
+      );
+    case 'dna-rna':
+      return (
+        <Wrap>
+          <svg viewBox="0 0 200 140" className="w-full h-32 mx-auto" style={{maxWidth:200}}>
+            <path d="M60 10 Q100 40 60 70 Q20 100 60 130" stroke={c.deep} strokeWidth="4" fill="none" strokeLinecap="round"/>
+            <path d="M140 10 Q100 40 140 70 Q180 100 140 130" stroke={c.text} strokeWidth="4" fill="none" strokeLinecap="round"/>
+            {[20,50,80,110].map((y,i)=>(<line key={i} x1="65" y1={y+5} x2="135" y2={y+5} stroke={c.bg} strokeWidth="3"/>))}
+          </svg>
+        </Wrap>
+      );
+    case 'mendel-alleles':
+      return (
+        <Wrap>
+          <div className="flex justify-center gap-6 text-center">
+            <div><div className="w-12 h-16 rounded-lg mb-1" style={{background:c.deep}}/><p className="text-[11px]" style={{color:c.deep}}>Dominant P</p></div>
+            <div><div className="w-12 h-16 rounded-lg mb-1" style={{background:c.bg}}/><p className="text-[11px]" style={{color:c.deep}}>Recessive p</p></div>
+          </div>
+        </Wrap>
+      );
+    case 'dominance-types':
+      return (
+        <Wrap>
+          <div className="grid grid-cols-3 gap-3 text-center text-[11px]">
+            <div className="rounded-xl p-3" style={{background:c.deep, color:'#fff'}}>Complete<br/>P fully masks p</div>
+            <div className="rounded-xl p-3" style={{background:'linear-gradient(135deg, '+c.deep+', '+c.bg+')', color:'#fff'}}>Incomplete<br/>red × white = pink</div>
+            <div className="rounded-xl p-3" style={{background:c.bg, color:c.text}}>Codominance<br/>A + B = AB</div>
+          </div>
+        </Wrap>
+      );
+    case 'inheritance-patterns':
+      return (
+        <Wrap>
+          <div className="space-y-2 text-[12px]">
+            <div className="flex items-center gap-2"><span className="w-2 h-2 rounded-full" style={{background:c.deep}}/><span style={{color:c.text}}><b>Autosomal Dominant</b> — one mutant copy needed (Huntington's)</span></div>
+            <div className="flex items-center gap-2"><span className="w-2 h-2 rounded-full" style={{background:c.deep}}/><span style={{color:c.text}}><b>Autosomal Recessive</b> — two mutant copies needed (Cystic fibrosis)</span></div>
+            <div className="flex items-center gap-2"><span className="w-2 h-2 rounded-full" style={{background:c.deep}}/><span style={{color:c.text}}><b>X-linked</b> — gene on X chromosome (Haemophilia)</span></div>
+          </div>
+        </Wrap>
+      );
+    case 'dna-replication':
+      return (
+        <Wrap>
+          <div className="flex flex-wrap gap-2 justify-center text-[11px]">
+            {['Helicase: unwinds','Primase: primes','Pol III: synthesizes','Exonuclease: trims','Pol I: fills gaps','Ligase: seals'].map((s,i)=>(
+              <span key={i} className="px-3 py-1.5 rounded-full" style={{background: i%2===0 ? c.deep : c.bg, color: i%2===0 ? '#fff' : c.text}}>{s}</span>
+            ))}
+          </div>
+        </Wrap>
+      );
+    case 'central-dogma':
+      return (
+        <Wrap>
+          <div className="flex items-center justify-center gap-2 sm:gap-4 text-sm font-medium flex-wrap">
+            <span className="px-4 py-2 rounded-full" style={{background:c.deep, color:'#fff'}}>DNA</span>
+            <Icon.ArrowRight size={18} style={{color:c.deep}} />
+            <span className="px-4 py-2 rounded-full" style={{background:c.bg, color:c.text}}>RNA</span>
+            <Icon.ArrowRight size={18} style={{color:c.deep}} />
+            <span className="px-4 py-2 rounded-full" style={{background:c.text, color:'#fff'}}>Protein</span>
+          </div>
+          <p className="text-center text-xs mt-2" style={{color:c.deep}}>transcription → translation</p>
+        </Wrap>
+      );
+    case 'activation-energy':
+      return (
+        <Wrap>
+          <svg viewBox="0 0 380 120" className="w-full h-28">
+            <path d="M20 100 Q120 20 200 100" stroke={c.bg} strokeWidth="3" fill="none" opacity="0.6"/>
+            <path d="M220 100 Q260 70 300 100" stroke={c.deep} strokeWidth="3" fill="none"/>
+            <text x="80" y="15" fontSize="9" fill={c.deep}>without enzyme</text>
+            <text x="240" y="60" fontSize="9" fill={c.deep}>with enzyme</text>
+          </svg>
+        </Wrap>
+      );
+    case 'lock-key-induced':
+      return (
+        <Wrap>
+          <div className="grid grid-cols-2 gap-4 text-center text-[11px]">
+            <div className="rounded-xl p-4" style={{background:c.deep, color:'#fff'}}>Lock & Key<br/><span className="opacity-80">rigid active site</span></div>
+            <div className="rounded-xl p-4" style={{background:c.bg, color:c.text}}>Induced Fit<br/><span className="opacity-80">flexible, adapts to substrate</span></div>
+          </div>
+        </Wrap>
+      );
+    case 'enzyme-classes':
+      return (
+        <Wrap>
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center text-[10px]">
+            {['Oxidoreductase','Transferase','Hydrolase','Lyase','Isomerase','Ligase'].map((n,i)=>(
+              <div key={n} className="rounded-lg py-2 px-1" style={{background: i%2===0?c.deep:c.bg, color: i%2===0?'#fff':c.text}}>{n}</div>
+            ))}
+          </div>
+        </Wrap>
+      );
+    case 'michaelis-menten':
+      return (
+        <Wrap>
+          <svg viewBox="0 0 300 130" className="w-full h-32">
+            <path d="M20 110 L20 10 M20 110 L280 110" stroke={c.text} strokeWidth="1.5" opacity="0.4"/>
+            <path d="M20 105 Q100 40 280 25" stroke={c.deep} strokeWidth="3" fill="none"/>
+            <line x1="20" y1="25" x2="280" y2="25" stroke={c.bg} strokeWidth="1.5" strokeDasharray="4 4"/>
+            <text x="285" y="25" fontSize="9" fill={c.deep}>Vmax</text>
+          </svg>
+        </Wrap>
+      );
+    case 'inhibition-types':
+      return (
+        <Wrap>
+          <div className="grid grid-cols-3 gap-2 text-center text-[10px]">
+            <div className="rounded-lg p-2" style={{background:c.deep, color:'#fff'}}>Competitive<br/>blocks active site</div>
+            <div className="rounded-lg p-2" style={{background:c.bg, color:c.text}}>Non-competitive<br/>binds elsewhere</div>
+            <div className="rounded-lg p-2" style={{background:c.text, color:'#fff'}}>Uncompetitive<br/>traps ES complex</div>
+          </div>
+        </Wrap>
+      );
+    case 'catabolism-anabolism':
+      return (
+        <Wrap>
+          <div className="flex items-center justify-center gap-4 text-center text-[11px]">
+            <div className="px-4 py-3 rounded-xl" style={{background:c.deep, color:'#fff'}}>Catabolism<br/>breaks down → energy out</div>
+            <Icon.ArrowRight size={18} style={{color:c.deep}}/>
+            <div className="px-4 py-3 rounded-xl" style={{background:c.bg, color:c.text}}>Anabolism<br/>builds up ← energy in</div>
+          </div>
+        </Wrap>
+      );
+    case 'atp-adp-cycle':
+      return (
+        <Wrap>
+          <div className="flex items-center justify-center gap-3 text-sm font-medium">
+            <span className="px-4 py-2 rounded-full" style={{background:c.deep, color:'#fff'}}>ATP</span>
+            <span style={{color:c.deep}}>⇌</span>
+            <span className="px-4 py-2 rounded-full" style={{background:c.bg, color:c.text}}>ADP + Pi</span>
+          </div>
+        </Wrap>
+      );
+    case 'respiration-stages':
+      return (
+        <Wrap>
+          <div className="flex flex-wrap gap-2 justify-center text-[10px]">
+            {[['Glycolysis','2 ATP'],['Link Reaction','2 NADH'],['Krebs Cycle','2 ATP'],['ETC','~34 ATP']].map(([s,a],i)=>(
+              <div key={s} className="px-3 py-2 rounded-lg text-center" style={{background:i%2===0?c.deep:c.bg, color:i%2===0?'#fff':c.text}}>
+                <div className="font-medium">{s}</div><div className="opacity-80">{a}</div>
+              </div>
+            ))}
+          </div>
+        </Wrap>
+      );
+    case 'aerobic-anaerobic':
+      return (
+        <Wrap>
+          <div className="grid grid-cols-2 gap-3 text-center text-[11px]">
+            <div className="rounded-xl p-3" style={{background:c.deep, color:'#fff'}}>Aerobic<br/>uses O₂ · ~34-38 ATP</div>
+            <div className="rounded-xl p-3" style={{background:c.bg, color:c.text}}>Anaerobic<br/>no O₂ · 2 ATP + fermentation</div>
+          </div>
+        </Wrap>
+      );
+    case 'photosynthesis-respiration':
+      return (
+        <Wrap>
+          <div className="flex items-center justify-center gap-3 text-[11px] font-medium flex-wrap">
+            <span className="px-3 py-2 rounded-full" style={{background:c.bg, color:c.text}}>CO₂ + H₂O</span>
+            <span style={{color:c.deep}}>⇌</span>
+            <span className="px-3 py-2 rounded-full" style={{background:c.deep, color:'#fff'}}>Glucose + O₂</span>
+          </div>
+          <p className="text-center text-xs mt-2" style={{color:c.deep}}>photosynthesis ⇄ respiration</p>
+        </Wrap>
+      );
+    case 'autotroph-heterotroph':
+      return (
+        <Wrap>
+          <div className="grid grid-cols-2 gap-3 text-center text-[11px]">
+            <div className="rounded-xl p-3" style={{background:c.deep, color:'#fff'}}>Autotroph<br/>makes own food (CO₂ → sugar)</div>
+            <div className="rounded-xl p-3" style={{background:c.bg, color:c.text}}>Heterotroph<br/>consumes others for food</div>
+          </div>
+        </Wrap>
+      );
+    case 'nitrogen-excretion':
+      return (
+        <Wrap>
+          <div className="grid grid-cols-3 gap-2 text-center text-[10px]">
+            <div className="rounded-lg p-2" style={{background:c.deep, color:'#fff'}}>Ammonia<br/>most water needed</div>
+            <div className="rounded-lg p-2" style={{background:c.bg, color:c.text}}>Urea<br/>moderate water</div>
+            <div className="rounded-lg p-2" style={{background:c.text, color:'#fff'}}>Uric acid<br/>almost no water</div>
+          </div>
+        </Wrap>
+      );
+    case 'microbe-explorer':
+      return (
+        <Wrap>
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center text-[10px]">
+            {['Bacteria','Fungi','Protozoa','Archaea','Algae','Viruses'].map((n,i)=>(
+              <div key={n} className="rounded-lg py-2 px-1" style={{background: i%2===0?c.deep:c.bg, color: i%2===0?'#fff':c.text}}>{n}</div>
+            ))}
+          </div>
+        </Wrap>
+      );
+    case 'growth-curve':
+      return (
+        <Wrap>
+          <svg viewBox="0 0 300 110" className="w-full h-28">
+            <path d="M10 95 L60 90 Q120 20 180 18 Q220 18 280 70" stroke={c.deep} strokeWidth="3" fill="none" strokeLinecap="round"/>
+            <text x="25" y="105" fontSize="8" fill={c.deep}>lag</text>
+            <text x="100" y="40" fontSize="8" fill={c.deep}>log</text>
+            <text x="185" y="12" fontSize="8" fill={c.deep}>stationary</text>
+            <text x="245" y="85" fontSize="8" fill={c.deep}>death</text>
+          </svg>
+        </Wrap>
+      );
+    case 'model-organisms':
+      return (
+        <Wrap>
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center text-[9px]">
+            {['E. coli','Yeast','Fruit fly','Roundworm','Thale Cress','Mouse'].map((n,i)=>(
+              <div key={n} className="rounded-lg py-2 px-1" style={{background: i%2===0?c.deep:c.bg, color: i%2===0?'#fff':c.text}}>{n}</div>
+            ))}
+          </div>
+        </Wrap>
+      );
+    case 'punnett-interactive':
+      return <PunnettSquare color={color} />;
+    default:
+      return null;
+  }
+}
+
+/* ----------------------------------------------------------------------
+   INTERACTIVE: Punnett Square Generator (Module 3 signature interactive)
+---------------------------------------------------------------------- */
+function PunnettSquare({ color }){
+  const c = COLORS[color] || COLORS.lavender;
+  const [p1, setP1] = useState('Pp');
+  const [p2, setP2] = useState('Pp');
+  const options = ['PP','Pp','pp'];
+
+  const cross = useMemo(() => {
+    const a1 = p1.split('');
+    const a2 = p2.split('');
+    const grid = [];
+    a1.forEach(g1 => {
+      a2.forEach(g2 => {
+        const pair = [g1,g2].sort((x,y) => x.toLowerCase() === x ? 1 : -1).join('');
+        grid.push(pair);
+      });
+    });
+    return grid;
+  }, [p1, p2]);
+
+  const phenoCount = useMemo(() => {
+    let dominant = 0, recessive = 0;
+    cross.forEach(g => {
+      if (g.includes('P')) dominant++; else recessive++;
+    });
+    return { dominant, recessive };
+  }, [cross]);
+
+  return (
+    <div className="rounded-2xl p-5 my-2" style={{background:c.soft}}>
+      <p className="text-xs font-medium mb-3" style={{color:c.deep}}>Try it: build your own cross</p>
+      <div className="flex flex-wrap gap-4 mb-4">
+        <div>
+          <label className="text-[11px] block mb-1" style={{color:c.text}}>Parent 1</label>
+          <select value={p1} onChange={e=>setP1(e.target.value)} className="rounded-lg px-3 py-1.5 text-sm focus-ring" style={{background:'#fff', color:c.text, border:`1px solid ${c.bg}`}}>
+            {options.map(o => <option key={o} value={o}>{o}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="text-[11px] block mb-1" style={{color:c.text}}>Parent 2</label>
+          <select value={p2} onChange={e=>setP2(e.target.value)} className="rounded-lg px-3 py-1.5 text-sm focus-ring" style={{background:'#fff', color:c.text, border:`1px solid ${c.bg}`}}>
+            {options.map(o => <option key={o} value={o}>{o}</option>)}
+          </select>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-2 max-w-xs mb-4">
+        {cross.map((g, i) => (
+          <div key={i} className="aspect-square rounded-lg grid place-items-center font-display text-lg" style={{background: g.includes('P') ? c.deep : c.bg, color: g.includes('P') ? '#fff' : c.text}}>
+            {g}
+          </div>
+        ))}
+      </div>
+      <p className="text-sm" style={{color:c.text}}>
+        Phenotype ratio: <b>{phenoCount.dominant} dominant</b> : <b>{phenoCount.recessive} recessive</b>
+      </p>
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------------------
+   MODULE PAGE
+---------------------------------------------------------------------- */
+function ModulePage({ moduleId, setView, progress }){
+  const mod = MODULES.find(m => m.id === moduleId);
+  const [activeTab, setActiveTab] = useState('story');
+  const [sectionIdx, setSectionIdx] = useState(0);
+  const c = COLORS[mod.color];
+  const IconComp = Icon[mod.icon];
+  const scrollRef = useRef(null);
+
+  useEffect(() => {
+    setSectionIdx(0);
+    setActiveTab('story');
+    window.scrollTo(0,0);
+  }, [moduleId]);
+
+  useEffect(() => {
+    progress.markSection(mod.id, sectionIdx);
+  }, [sectionIdx, mod.id]);
+
+  const modIndex = MODULES.findIndex(m=>m.id===moduleId);
+  const prevMod = MODULES[modIndex-1];
+  const nextMod = MODULES[modIndex+1];
+
+  return (
+    <div className="min-h-screen pt-24 pb-24 px-4 sm:px-8" style={{background:`linear-gradient(180deg, ${c.soft} 0%, var(--cream) 18%)`}}>
+      <div className="max-w-4xl mx-auto">
+        {/* breadcrumb / back */}
+        <button onClick={()=>setView({page:'map'})} className="flex items-center gap-2 text-sm mb-6 font-medium focus-ring rounded-lg px-1" style={{color:c.deep}}>
+          <Icon.ArrowLeft size={16} /> Journey Map
+        </button>
+
+        {/* chapter hero */}
+        <div className="mb-10">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="w-14 h-14 rounded-2xl grid place-items-center" style={{background:c.bg}}>
+              <IconComp size={26} style={{color:c.text}} />
+            </div>
+            <div>
+              <p className="specimen-tag" style={{color:c.deep}}>{mod.mapLabel} · Chapter {mod.id} of 6</p>
+              <h1 className="font-display text-3xl sm:text-4xl" style={{color:'var(--ink)'}}>{mod.chapterTitle}</h1>
+            </div>
+          </div>
+          <p className="font-display italic text-lg sm:text-xl mb-4" style={{color:c.deep}}>{mod.subtitle}</p>
+          <p className="text-base leading-relaxed max-w-2xl" style={{color:'var(--ink-soft)'}}>{mod.heroStory}</p>
+        </div>
+
+        {/* tabs */}
+        <div className="flex gap-2 mb-8 flex-wrap">
+          {[
+            {id:'story', label:'Concept Journey', icon:'Map'},
+            {id:'quiz', label:'Quick Quiz', icon:'Sparkle'},
+            {id:'memory', label:'Memory Palace', icon:'Brain'},
+          ].map(tab => {
+            const TIcon = Icon[tab.icon];
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium focus-ring transition-all"
+                style={active ? {background:c.deep, color:'#fff'} : {background:'rgba(255,255,255,0.6)', color:c.text}}
+              >
+                <TIcon size={15} /> {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {activeTab === 'story' && (
+          <StoryJourney mod={mod} sectionIdx={sectionIdx} setSectionIdx={setSectionIdx} c={c} />
+        )}
+        {activeTab === 'quiz' && (
+          <QuizSection mod={mod} c={c} onComplete={(score,total)=>progress.markQuiz(mod.id, score, total)} />
+        )}
+        {activeTab === 'memory' && (
+          <MemoryPalace mod={mod} c={c} />
+        )}
+
+        {/* chapter nav */}
+        <div className="mt-16 leaf-divider mb-8" />
+        <div className="flex justify-between gap-4">
+          {prevMod ? (
+            <button onClick={()=>setView({page:'module', moduleId: prevMod.id})} className="flex items-center gap-2 text-sm glass rounded-full px-4 py-2.5 focus-ring" style={{color:'var(--ink-soft)'}}>
+              <Icon.ArrowLeft size={15} /> {prevMod.chapterTitle}
+            </button>
+          ) : <div/>}
+          {nextMod ? (
+            <button onClick={()=>setView({page:'module', moduleId: nextMod.id})} className="flex items-center gap-2 text-sm glass rounded-full px-4 py-2.5 focus-ring" style={{color:'var(--ink-soft)'}}>
+              {nextMod.chapterTitle} <Icon.ArrowRight size={15} />
+            </button>
+          ) : (
+            <button onClick={()=>setView({page:'progress'})} className="flex items-center gap-2 text-sm rounded-full px-4 py-2.5 focus-ring" style={{background:c.deep, color:'#fff'}}>
+              View My Journey <Icon.Trophy size={15} />
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StoryJourney({ mod, sectionIdx, setSectionIdx, c }){
+  const section = mod.sections[sectionIdx];
+  return (
+    <div>
+      {/* progress dots */}
+      <div className="flex items-center gap-2 mb-8 flex-wrap">
+        {mod.sections.map((s, i) => (
+          <button
+            key={i}
+            onClick={() => setSectionIdx(i)}
+            className="focus-ring rounded-full transition-all"
+            style={{
+              width: i === sectionIdx ? 28 : 10,
+              height: 10,
+              borderRadius: 99,
+              background: i <= sectionIdx ? c.deep : 'rgba(0,0,0,0.12)',
+            }}
+            aria-label={`Go to section ${i+1}: ${s.title}`}
+          />
+        ))}
+        <span className="text-xs ml-2 specimen-tag" style={{color:c.deep}}>{sectionIdx+1} / {mod.sections.length}</span>
+      </div>
+
+      <AP mode="wait">
+        <M.div
+          key={sectionIdx}
+          initial={{opacity:0, y:14}}
+          animate={{opacity:1, y:0}}
+          exit={{opacity:0, y:-10}}
+          transition={{duration:0.4}}
+          className="glass-deep rounded-3xl p-6 sm:p-9"
+        >
+          <span className="specimen-tag" style={{color:c.deep}}>specimen 0{sectionIdx+1}</span>
+          <h2 className="font-display text-2xl sm:text-3xl mt-2 mb-5" style={{color:'var(--ink)'}}>{section.title}</h2>
+
+          <div className="space-y-6">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide mb-2 flex items-center gap-1.5" style={{color:c.deep}}>
+                <Icon.Sparkle size={13}/> The Story
+              </p>
+              <p className="font-display italic text-base sm:text-lg leading-relaxed" style={{color:'var(--ink)'}}>{section.story}</p>
+            </div>
+
+            <div className="leaf-divider"/>
+
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide mb-2 flex items-center gap-1.5" style={{color:c.deep}}>
+                <Icon.Microscope size={13}/> The Science
+              </p>
+              <p className="text-sm sm:text-base leading-relaxed" style={{color:'var(--ink-soft)'}}>{section.science}</p>
+            </div>
+
+            <ConceptVisual type={section.visual} color={mod.color} />
+
+            <div className="grid sm:grid-cols-2 gap-4 mt-2">
+              <div className="rounded-2xl p-4" style={{background:'rgba(255,255,255,0.5)'}}>
+                <p className="text-xs font-semibold uppercase tracking-wide mb-2 flex items-center gap-1.5" style={{color:c.deep}}>
+                  <Icon.Leaf size={13}/> Simple Analogy
+                </p>
+                <p className="text-sm leading-relaxed" style={{color:'var(--ink-soft)'}}>{section.analogy}</p>
+              </div>
+              <div className="rounded-2xl p-4" style={{background:'rgba(255,255,255,0.5)'}}>
+                <p className="text-xs font-semibold uppercase tracking-wide mb-2 flex items-center gap-1.5" style={{color:c.deep}}>
+                  <Icon.Drop size={13}/> Real-World Example
+                </p>
+                <p className="text-sm leading-relaxed" style={{color:'var(--ink-soft)'}}>{section.realWorld}</p>
+              </div>
+            </div>
+          </div>
+        </M.div>
+      </AP>
+
+      <div className="flex justify-between mt-6">
+        <button
+          onClick={() => setSectionIdx(Math.max(0, sectionIdx-1))}
+          disabled={sectionIdx===0}
+          className="flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-medium focus-ring disabled:opacity-30"
+          style={{background:'rgba(255,255,255,0.6)', color:c.text}}
+        >
+          <Icon.ArrowLeft size={15}/> Previous
+        </button>
+        <button
+          onClick={() => setSectionIdx(Math.min(mod.sections.length-1, sectionIdx+1))}
+          disabled={sectionIdx===mod.sections.length-1}
+          className="flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-medium focus-ring disabled:opacity-30"
+          style={{background:c.deep, color:'#fff'}}
+        >
+          Next Specimen <Icon.ArrowRight size={15}/>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------------------
+   QUIZ SECTION
+---------------------------------------------------------------------- */
+function QuizSection({ mod, c, onComplete }){
+  const [qIdx, setQIdx] = useState(0);
+  const [selected, setSelected] = useState(null);
+  const [answers, setAnswers] = useState([]);
+  const [finished, setFinished] = useState(false);
+  const quiz = mod.quiz;
+  const q = quiz[qIdx];
+
+  const handleSelect = (i) => {
+    if (selected !== null) return;
+    setSelected(i);
+  };
+  const handleNext = () => {
+    const newAnswers = [...answers, selected === q.correct];
+    setAnswers(newAnswers);
+    if (qIdx === quiz.length - 1) {
+      const score = newAnswers.filter(Boolean).length;
+      onComplete(score, quiz.length);
+      setFinished(true);
+    } else {
+      setQIdx(qIdx+1);
+      setSelected(null);
+    }
+  };
+  const restart = () => {
+    setQIdx(0); setSelected(null); setAnswers([]); setFinished(false);
+  };
+
+  if (finished) {
+    const score = answers.filter(Boolean).length;
+    const pct = Math.round((score/quiz.length)*100);
+    return (
+      <div className="glass-deep rounded-3xl p-8 sm:p-10 text-center">
+        <div className="w-16 h-16 mx-auto mb-4 rounded-full grid place-items-center" style={{background:c.bg}}>
+          <Icon.Trophy size={28} style={{color:c.text}} />
+        </div>
+        <h3 className="font-display text-2xl mb-2" style={{color:'var(--ink)'}}>{score} / {quiz.length} correct</h3>
+        <p className="mb-6" style={{color:'var(--ink-soft)'}}>
+          {pct === 100 ? "Perfect specimen collection!" : pct >= 60 ? "Solid grasp of the material." : "Worth a second wander through the story."}
+        </p>
+        <button onClick={restart} className="px-6 py-2.5 rounded-full text-sm font-semibold focus-ring" style={{background:c.deep, color:'#fff'}}>
+          Try Again
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="flex items-center gap-2 mb-6">
+        {quiz.map((_, i) => (
+          <span key={i} className="h-1.5 rounded-full flex-1" style={{background: i < qIdx ? c.deep : i === qIdx ? c.bg : 'rgba(0,0,0,0.08)'}} />
+        ))}
+      </div>
+      <div className="glass-deep rounded-3xl p-6 sm:p-9">
+        <span className="specimen-tag" style={{color:c.deep}}>question {qIdx+1} of {quiz.length}</span>
+        <h3 className="font-display text-xl sm:text-2xl mt-2 mb-6" style={{color:'var(--ink)'}}>{q.q}</h3>
+        <div className="space-y-3">
+          {q.options.map((opt, i) => {
+            const isSelected = selected === i;
+            const isCorrect = i === q.correct;
+            let bg = 'rgba(255,255,255,0.55)', textColor = 'var(--ink)', border='transparent';
+            if (selected !== null) {
+              if (isCorrect) { bg = c.deep; textColor = '#fff'; }
+              else if (isSelected) { bg = '#E8B4A8'; textColor = '#fff'; }
+            }
+            return (
+              <button
+                key={i}
+                onClick={() => handleSelect(i)}
+                disabled={selected !== null}
+                className="w-full text-left px-5 py-3.5 rounded-2xl text-sm sm:text-base font-medium focus-ring transition-all flex items-center justify-between"
+                style={{background:bg, color:textColor}}
+              >
+                <span>{opt}</span>
+                {selected !== null && isCorrect && <Icon.Check size={18} />}
+                {selected !== null && isSelected && !isCorrect && <Icon.X size={18} />}
+              </button>
+            );
+          })}
+        </div>
+        {selected !== null && (
+          <M.div initial={{opacity:0, y:8}} animate={{opacity:1, y:0}} className="mt-5 p-4 rounded-2xl" style={{background:'rgba(255,255,255,0.5)'}}>
+            <p className="text-sm leading-relaxed" style={{color:'var(--ink-soft)'}}><b style={{color:c.deep}}>Why: </b>{q.explain}</p>
+          </M.div>
+        )}
+        {selected !== null && (
+          <button onClick={handleNext} className="mt-5 w-full sm:w-auto px-6 py-2.5 rounded-full text-sm font-semibold focus-ring" style={{background:c.deep, color:'#fff'}}>
+            {qIdx === quiz.length-1 ? 'See Results' : 'Next Question'} →
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------------------
+   MEMORY PALACE
+---------------------------------------------------------------------- */
+function MemoryPalace({ mod, c }){
+  return (
+    <div>
+      <p className="mb-6 text-sm" style={{color:'var(--ink-soft)'}}>Unforgettable hooks for this chapter's hardest-to-remember ideas.</p>
+      <div className="grid sm:grid-cols-3 gap-4">
+        {mod.memoryPalace.map((item, i) => (
+          <M.div
+            key={i}
+            initial={{opacity:0, y:14}}
+            whileInView={{opacity:1, y:0}}
+            viewport={{once:true}}
+            transition={{delay:i*0.08}}
+            className="glass-deep rounded-3xl p-5"
+          >
+            <div className="w-10 h-10 rounded-xl grid place-items-center mb-4" style={{background:c.bg}}>
+              <Icon.Brain size={18} style={{color:c.text}} />
+            </div>
+            <h4 className="font-display text-lg mb-2" style={{color:'var(--ink)'}}>{item.term}</h4>
+            <p className="text-sm leading-relaxed font-display italic" style={{color:c.deep}}>{item.hook}</p>
+          </M.div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------------------
+   ROOT APP
+---------------------------------------------------------------------- */
+function App(){
+  const [view, setView] = useState({page:'home'});
+  const progress = useProgress();
+
+  return (
+    <div>
+      <NavBar view={view} setView={setView} overallProgress={progress.overallProgress} />
+      {view.page === 'home' && <HomePage setView={setView} progress={progress} />}
+      {view.page === 'map' && <MapPage setView={setView} progress={progress} />}
+      {view.page === 'progress' && <ProgressPage setView={setView} progress={progress} />}
+      {view.page === 'module' && <ModulePage moduleId={view.moduleId} setView={setView} progress={progress} />}
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>
